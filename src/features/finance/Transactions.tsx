@@ -10,7 +10,8 @@ import { cx, EmptyMonth, TxRow } from "./ui";
 import { useT } from "./i18n";
 import s from "./finance.module.css";
 
-export type TxFilter = "all" | "expense" | "income" | number;
+/** A type, or one category as `cat:<id>`. */
+export type TxFilter = "all" | "expense" | "income" | `cat:${string}`;
 
 export default function Transactions({
   month,
@@ -28,7 +29,7 @@ export default function Transactions({
   month: string;
   txs: Transaction[];
   categories: Category[];
-  catMap: Map<number, Category>;
+  catMap: Map<string, Category>;
   filter: TxFilter;
   setFilter: (f: TxFilter) => void;
   query: string;
@@ -43,7 +44,7 @@ export default function Transactions({
   const q = query.trim().toLowerCase();
   const shown = txs
     .filter((tx) =>
-      filter === "all" ? true : typeof filter === "number" ? tx.categoryId === filter : tx.type === filter,
+      filter === "all" ? true : filter.startsWith("cat:") ? `cat:${tx.categoryId}` === filter : tx.type === filter,
     )
     .filter(
       (tx) =>
@@ -100,7 +101,7 @@ export default function Transactions({
           {chip("all", t.all)}
           {chip("expense", t.expense)}
           {chip("income", t.income)}
-          {categories.filter((c) => used.has(c.id)).map((c) => chip(c.id, c.name, c.icon))}
+          {categories.filter((c) => used.has(c.id)).map((c) => chip(`cat:${c.id}`, c.name, c.icon))}
         </div>
       </div>
 

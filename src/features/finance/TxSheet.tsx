@@ -32,7 +32,7 @@ export default function TxSheet({
   const t = useT();
   const [type, setType] = useState<TxType>(tx?.type ?? "expense");
   const [digits, setDigits] = useState(tx ? String(tx.amount) : "");
-  const [categoryId, setCategoryId] = useState<number | undefined>(
+  const [categoryId, setCategoryId] = useState<string | undefined>(
     tx?.categoryId ?? categories.find((c) => c.type === "expense")?.id,
   );
   const [date, setDate] = useState(tx?.date ?? defaultDate);

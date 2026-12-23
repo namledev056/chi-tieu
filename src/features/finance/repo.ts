@@ -1,22 +1,39 @@
-import { db, type Category, type Transaction, type TxType } from "./db";
+import { budgetId, db, newId, type Category, type Transaction, type TxType } from "./db";
+import { attachedHousehold, track } from "./outbox";
 import { DEFAULT_ICON } from "./icons";
 import { parseAmount } from "./money";
 import type { Payee } from "./vietqr";
 import { DICTS, type Lang } from "./i18n";
 
-export type TxInput = Omit<Transaction, "id" | "createdAt">;
+export type TxInput = Omit<Transaction, "id" | "createdAt" | "by">;
+
+/** Who is signed in to the household, recorded on new transactions. Set by sharing.ts. */
+let currentUser: string | undefined;
+export const setCurrentUser = (id: string | undefined) => {
+  currentUser = id;
+};
 
 /* ---------- Transactions ---------- */
 
-export async function saveTransaction(input: TxInput, id?: number) {
-  if (id) await db.transactions.update(id, input);
-  else await db.transactions.add({ ...input, createdAt: Date.now() });
-}
+export const saveTransaction = (input: TxInput, id?: string) =>
+  db.transaction("rw", db.txs, db.outbox, async () => {
+    if (id) await db.txs.update(id, input);
+    else {
+      id = newId();
+      const by = attachedHousehold() ? currentUser : undefined;
+      await db.txs.add({ ...input, id, createdAt: Date.now(), ...(by && { by }) });
+    }
+    await track("tx", id);
+  });
 
-export const deleteTransaction = (id: number) => db.transactions.delete(id);
+export const deleteTransaction = (id: string) =>
+  db.transaction("rw", db.txs, db.outbox, async () => {
+    await db.txs.delete(id);
+    await track("tx", id);
+  });
 
 export const monthTransactions = (month: string) =>
-  db.transactions
+  db.txs
     .where("date")
     .between(`${month}-01`, `${month}-31`, true, true)
     .toArray();
@@ -24,35 +41,47 @@ export const monthTransactions = (month: string) =>
 /* ---------- Categories ---------- */
 
 export async function listCategories() {
-  const all = await db.categories.toArray();
-  return all.sort((a, b) => a.order - b.order);
+  const all = await db.cats.toArray();
+  return all.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 }
 
-export async function addCategory(input: Omit<Category, "id" | "order">) {
-  const all = await db.categories.toArray();
-  const order = all.reduce((max, c) => Math.max(max, c.order), -1) + 1;
-  return db.categories.add({ ...input, order });
-}
+export const addCategory = (input: Omit<Category, "id" | "order">) =>
+  db.transaction("rw", db.cats, db.outbox, async () => {
+    const all = await db.cats.toArray();
+    const order = all.reduce((max, c) => Math.max(max, c.order), -1) + 1;
+    const id = newId();
+    await db.cats.add({ ...input, id, order });
+    await track("cat", id);
+    return id;
+  });
 
-export const updateCategory = (id: number, patch: Partial<Omit<Category, "id">>) =>
-  db.categories.update(id, patch);
+export const updateCategory = (id: string, patch: Partial<Omit<Category, "id">>) =>
+  db.transaction("rw", db.cats, db.outbox, async () => {
+    await db.cats.update(id, patch);
+    await track("cat", id);
+  });
 
 /** Thrown by deleteCategory when it would remove the last category of a type. */
 export class LastCategoryError extends Error {}
 
 /** Delete a category, moving its transactions to an "Other" category of the same type. */
 export async function deleteCategory(cat: Category) {
-  const others = (await db.categories.where("type").equals(cat.type).toArray()).filter(
+  const others = (await db.cats.where("type").equals(cat.type).toArray()).filter(
     (c) => c.id !== cat.id,
   );
   if (!others.length) {
     throw new LastCategoryError();
   }
   const fallback = others.find((c) => /khác|other/i.test(c.name)) ?? others[0];
-  await db.transaction("rw", db.transactions, db.categories, db.budgets, async () => {
-    await db.transactions.where("categoryId").equals(cat.id).modify({ categoryId: fallback.id });
-    await db.budgets.where("categoryId").equals(cat.id).delete();
-    await db.categories.delete(cat.id);
+  await db.transaction("rw", [db.txs, db.cats, db.budgetItems, db.outbox], async () => {
+    const moved = (await db.txs.where("categoryId").equals(cat.id).primaryKeys()) as string[];
+    await db.txs.where("categoryId").equals(cat.id).modify({ categoryId: fallback.id });
+    const budgets = (await db.budgetItems.where("categoryId").equals(cat.id).primaryKeys()) as string[];
+    await db.budgetItems.bulkDelete(budgets);
+    await db.cats.delete(cat.id);
+    await track("tx", moved);
+    await track("budget", budgets);
+    await track("cat", cat.id);
   });
   return fallback;
 }
@@ -60,24 +89,21 @@ export async function deleteCategory(cat: Category) {
 /* ---------- Budgets ---------- */
 
 export const monthBudgets = (month: string) =>
-  db.budgets.where("month").equals(month).toArray();
+  db.budgetItems.where("month").equals(month).toArray();
 
-export async function setBudget(categoryId: number, month: string, limit: number) {
-  const existing = await db.budgets
-    .where("[categoryId+month]")
-    .equals([categoryId, month])
-    .first();
-  if (limit <= 0) {
-    if (existing) await db.budgets.delete(existing.id);
-    return;
-  }
-  if (existing) await db.budgets.update(existing.id, { limit });
-  else await db.budgets.add({ categoryId, month, limit });
-}
+export const setBudget = (categoryId: string, month: string, limit: number) =>
+  db.transaction("rw", db.budgetItems, db.outbox, async () => {
+    const id = budgetId(categoryId, month);
+    if (limit <= 0) {
+      if (!(await db.budgetItems.get(id))) return;
+      await db.budgetItems.delete(id);
+    } else await db.budgetItems.put({ id, categoryId, month, limit });
+    await track("budget", id);
+  });
 
 export async function copyBudgets(fromMonth: string, toMonth: string) {
   const prev = await monthBudgets(fromMonth);
-  await db.transaction("rw", db.budgets, async () => {
+  await db.transaction("rw", db.budgetItems, db.outbox, async () => {
     for (const b of prev) await setBudget(b.categoryId, toMonth, b.limit);
   });
   return prev.length;
@@ -95,9 +121,13 @@ export const clearPayee = () => db.settings.delete("payee");
 /* ---------- Data ---------- */
 
 export async function wipeData() {
-  await db.transaction("rw", db.transactions, db.budgets, async () => {
-    await db.transactions.clear();
-    await db.budgets.clear();
+  await db.transaction("rw", db.txs, db.budgetItems, db.outbox, async () => {
+    const txs = (await db.txs.toCollection().primaryKeys()) as string[];
+    const budgets = (await db.budgetItems.toCollection().primaryKeys()) as string[];
+    await db.txs.clear();
+    await db.budgetItems.clear();
+    await track("tx", txs);
+    await track("budget", budgets);
   });
 }
 
@@ -116,8 +146,8 @@ function csvEscape(v: string | number) {
 export async function exportCSV(lang: Lang): Promise<string> {
   const f = CSV_FORMAT[lang];
   const [txs, cats] = await Promise.all([
-    db.transactions.orderBy("date").toArray(),
-    db.categories.toArray(),
+    db.txs.orderBy("date").toArray(),
+    db.cats.toArray(),
   ]);
   const names = new Map(cats.map((c) => [c.id, c.name]));
   const lines = txs.map((t) =>
@@ -176,22 +206,24 @@ export async function importCSV(text: string, lang: Lang) {
   let added = 0;
   let skipped = 0;
 
-  await db.transaction("rw", db.transactions, db.categories, async () => {
-    const cats = await db.categories.toArray();
+  await db.transaction("rw", db.txs, db.cats, db.outbox, async () => {
+    const cats = await db.cats.toArray();
     const resolveCategory = async (rawName: string, type: TxType) => {
       const name = rawName.trim() || (type === "income" ? t.otherIncome : t.otherExpense);
       const found = cats.find((c) => c.type === type && c.name.toLowerCase() === name.toLowerCase());
       if (found) return found.id;
-      const cat: Omit<Category, "id"> = {
+      const cat: Category = {
+        id: newId(),
         name,
         icon: DEFAULT_ICON[type],
         color: "#868e96",
         type,
         order: cats.length,
       };
-      const id = await db.categories.add(cat);
-      cats.push({ ...cat, id });
-      return id;
+      await db.cats.add(cat);
+      await track("cat", cat.id);
+      cats.push(cat);
+      return cat.id;
     };
 
     for (const [date = "", kind, amount = "", category = "", note = ""] of body) {
@@ -202,7 +234,11 @@ export async function importCSV(text: string, lang: Lang) {
         skipped++;
         continue;
       }
-      await db.transactions.add({
+      const id = newId();
+      const by = attachedHousehold() ? currentUser : undefined;
+      await db.txs.add({
+        id,
+        ...(by && { by }),
         type,
         amount: value,
         categoryId: await resolveCategory(category, type),
@@ -210,6 +246,7 @@ export async function importCSV(text: string, lang: Lang) {
         note: note.trim(),
         createdAt: Date.now(),
       });
+      await track("tx", id);
       added++;
     }
   });

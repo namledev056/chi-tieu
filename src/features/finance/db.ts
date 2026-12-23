@@ -4,8 +4,9 @@ import { DICTS, detectLang } from "./i18n";
 
 export type TxType = "income" | "expense";
 
+/** Row ids are strings so that rows created on different devices never collide (see newId). */
 export interface Category {
-  id: number;
+  id: string;
   name: string;
   /** Lucide icon key, see CATEGORY_ICONS in icons.tsx */
   icon: string;
@@ -15,20 +16,23 @@ export interface Category {
 }
 
 export interface Transaction {
-  id: number;
+  id: string;
   type: TxType;
   /** Integer VND, always positive. */
   amount: number;
-  categoryId: number;
+  categoryId: string;
   /** YYYY-MM-DD in local time */
   date: string;
   note: string;
   createdAt: number;
+  /** Supabase user id of whoever added it, when the data is shared with a household. */
+  by?: string;
 }
 
 export interface Budget {
-  id: number;
-  categoryId: number;
+  /** Always `${categoryId}:${month}` (budgetId), so two devices setting the same budget write the same row. */
+  id: string;
+  categoryId: string;
   /** YYYY-MM */
   month: string;
   limit: number;
@@ -51,6 +55,32 @@ export const DEFAULT_CATEGORIES: Omit<Category, "id">[] = [
   { name: "Thu khác", icon: "piggy-bank", color: "#74b816", type: "income", order: 12 },
 ];
 
+export type SyncKind = "tx" | "cat" | "budget";
+
+/** A local change not yet pushed to the household: the row's current state is read at push time. */
+export interface OutboxItem {
+  /** `${kind}:${id}` */
+  key: string;
+  kind: SyncKind;
+  id: string;
+  /** When the change was made (ms); the newer change wins when both people edit the same row. */
+  at: number;
+}
+
+export const budgetId = (categoryId: string, month: string) => `${categoryId}:${month}`;
+
+/** Ids of the seeded categories, the same on every device so that two fresh installs share them. */
+export const defaultCategoryId = (i: number) => `default-${i}`;
+
+/** Random UUID v4. crypto.randomUUID needs a secure context, which a LAN http:// address is not. */
+export function newId(): string {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 /** Key–value settings, e.g. { key: "payee", value: Payee } */
 export interface Setting {
   key: string;
@@ -58,10 +88,11 @@ export interface Setting {
 }
 
 class FinanceDB extends Dexie {
-  transactions!: EntityTable<Transaction, "id">;
-  categories!: EntityTable<Category, "id">;
-  budgets!: EntityTable<Budget, "id">;
+  txs!: EntityTable<Transaction, "id">;
+  cats!: EntityTable<Category, "id">;
+  budgetItems!: EntityTable<Budget, "id">;
   settings!: EntityTable<Setting, "key">;
+  outbox!: EntityTable<OutboxItem, "key">;
 
   constructor() {
     super("chi-tieu");
@@ -82,10 +113,40 @@ class FinanceDB extends Dexie {
     );
     // v3: settings table (receiving account for bill splitting).
     this.version(3).stores({ settings: "key" });
+    // v4: string ids for household sync. IndexedDB can't change a primary key in place, so rows are
+    // copied to new tables with fresh ids (references remapped) and the old tables are dropped.
+    this.version(4)
+      .stores({
+        txs: "id, date, categoryId, type",
+        cats: "id, type",
+        budgetItems: "id, [categoryId+month], month, categoryId",
+        outbox: "key",
+      })
+      .upgrade(async (tx) => {
+        const catIds = new Map<number, string>();
+        const oldCats = await tx.table("categories").toArray();
+        await tx.table("cats").bulkAdd(
+          oldCats.map((c) => {
+            const id = newId();
+            catIds.set(c.id, id);
+            return { ...c, id };
+          }),
+        );
+        const cat = (old: number) => catIds.get(old) ?? String(old);
+        const oldTxs = await tx.table("transactions").toArray();
+        await tx.table("txs").bulkAdd(oldTxs.map((t) => ({ ...t, id: newId(), categoryId: cat(t.categoryId) })));
+        const oldBudgets = await tx.table("budgets").toArray();
+        await tx.table("budgetItems").bulkAdd(
+          oldBudgets.map((b) => ({ ...b, id: budgetId(cat(b.categoryId), b.month), categoryId: cat(b.categoryId) })),
+        );
+      });
+    this.version(5).stores({ transactions: null, categories: null, budgets: null });
     this.on("populate", (tx) => {
       // Seed default categories in the user's language.
       const names = DICTS[detectLang()].defaultCategories;
-      tx.table("categories").bulkAdd(DEFAULT_CATEGORIES.map((c, i) => ({ ...c, name: names[i] ?? c.name })));
+      tx.table("cats").bulkAdd(
+        DEFAULT_CATEGORIES.map((c, i) => ({ ...c, id: defaultCategoryId(i), name: names[i] ?? c.name })),
+      );
     });
   }
 }

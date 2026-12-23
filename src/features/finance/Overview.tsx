@@ -9,7 +9,7 @@ interface Props {
   month: string;
   txs: Transaction[];
   budgets: Budget[];
-  catMap: Map<number, Category>;
+  catMap: Map<string, Category>;
   onEdit: (tx: Transaction) => void;
   onAdd: () => void;
   goTransactions: () => void;

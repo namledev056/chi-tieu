@@ -2,7 +2,7 @@
 
 **English** · [Tiếng Việt](README.vi.md)
 
-A personal expense tracker that runs entirely in your browser. Your data stays on your device (IndexedDB): no server, no account. Amounts are in Vietnamese đồng (VND), and bill splitting uses VietQR bank-transfer codes.
+A personal expense tracker that runs entirely in your browser. Your data stays on your device (IndexedDB): no server, no account. If you want, you can share it with your partner through your own Supabase project. Amounts are in Vietnamese đồng (VND), and bill splitting uses VietQR bank-transfer codes.
 
 ## Features
 
@@ -10,13 +10,16 @@ A personal expense tracker that runs entirely in your browser. Your data stays o
 - **Overview**: total income, total spending, net balance and a per-category breakdown.
 - **Budgets**: set monthly limits per category, or add to an existing limit.
 - **Split bill**: split an expense between several people and generate a **VietQR** code for each share; scan a bank QR image to fill in the receiving account.
+- **Share with family** (optional): you and your partner sign in by email and see the same transactions, categories and budgets on both phones, with each transaction showing who added it.
 - **Backup**: CSV export and import.
 - **Bilingual**: Vietnamese and English, switchable in Settings. The default follows your browser language.
 - **PWA**: install to your home screen and use it offline.
 
 ## Privacy
 
-All data lives in your browser's IndexedDB. The app makes no external API calls, including when it creates or reads VietQR codes. Clearing your browser data deletes your data, so export a CSV regularly.
+All data lives in your browser's IndexedDB. Without sharing set up, the app makes no external API calls, including when it creates or reads VietQR codes. Clearing your browser data deletes your data, so export a CSV regularly.
+
+Sharing is off unless you configure it. When you create or join a household, your transactions, categories and budgets are sent to the Supabase project you configured, and the other members of the household can read them. Your receiving bank account and language setting stay on the device.
 
 ## Tech stack
 
@@ -41,6 +44,18 @@ Open `http://<your-computer-name-or-IP>:3100` on your phone (for example `http:/
 
 > The service worker and camera access (QR scanning) require HTTPS or `localhost`. Over a LAN IP, some browsers block the camera.
 
+## Sharing with your partner (Supabase)
+
+Sharing needs a Supabase project, and the free tier is enough. The app stays local-first: it reads and writes IndexedDB as before, works offline, and syncs changes in the background. If you both edit the same item, the later edit wins.
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. In **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql). It creates the tables, row-level security and functions, and you can run it again safely.
+3. In **Authentication → Email Templates → Magic Link**, add the code to the email, for example `<p>Your sign-in code: <b>{{ .Token }}</b></p>`. The app signs you in with this code, because a link in the email would open the browser rather than the installed app.
+4. Copy `.env.example` to `.env.local` and fill in **Project URL** and the **anon public** key from **Project Settings → API**. Then rebuild (`npm run build && npm start`).
+5. On your phone: **Settings → Share with family →** sign in → **Create household → Invite your partner**. Send the link, or let them scan the QR code. On their phone they sign in, then choose whether to add the data already on their phone to the household or discard it.
+
+Supabase's built-in email sender allows only a few emails per hour. For more, set up your own SMTP in Supabase.
+
 ## Testing
 
 ```bash
@@ -53,7 +68,9 @@ npm run test:e2e
 
 ```
 src/app/                 Next.js app router, manifest, service worker registration
-src/features/finance/    All features: UI, IndexedDB (db.ts, repo.ts), VietQR (vietqr.ts), translations (i18n.tsx)
+src/features/finance/    All features: UI, IndexedDB (db.ts, repo.ts), VietQR (vietqr.ts), translations (i18n.tsx),
+                         household sync (outbox.ts, sharing.ts, SharingSection.tsx)
+supabase/schema.sql      Database schema for household sharing
 public/sw.js             Service worker for offline use
 e2e/                     Playwright tests
 ```

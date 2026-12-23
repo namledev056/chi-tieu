@@ -61,6 +61,9 @@ test("legacy data (emoji icons) is migrated to SVG icons", async ({ page }) => {
           cats.add({ name: "Ăn uống", icon: "🍜", color: "#e8590c", type: "expense", order: 0 });
           cats.add({ name: "Thú cưng", icon: "🐶", color: "#1c7ed6", type: "expense", order: 1 });
           cats.add({ name: "Lương", icon: "💼", color: "#2f9e44", type: "income", order: 2 });
+          // A transaction and a budget in "Thú cưng" (id 2), to check references survive the id change.
+          tx.add({ type: "expense", amount: 120000, categoryId: 2, date: "2026-01-05", note: "Hạt cho mèo", createdAt: 1 });
+          b.add({ categoryId: 2, month: "2026-01", limit: 500000 });
         };
         req.onsuccess = () => {
           req.result.close();
@@ -78,18 +81,31 @@ test("legacy data (emoji icons) is migrated to SVG icons", async ({ page }) => {
     await expect(row).not.toHaveText(EMOJI);
   }
 
-  const icons = await page.evaluate(
+  type Row = Record<string, string | number>;
+  const { cats, txs, budgets } = await page.evaluate(
     () =>
-      new Promise<string[]>((resolve) => {
+      new Promise<{ cats: Row[]; txs: Row[]; budgets: Row[] }>((resolve) => {
         const req = indexedDB.open("chi-tieu");
         req.onsuccess = () => {
-          const all = req.result.transaction("categories").objectStore("categories").getAll();
-          all.onsuccess = () => resolve(all.result.map((c: { icon: string }) => c.icon));
+          const t = req.result.transaction(["cats", "txs", "budgetItems"]);
+          const out: Record<string, Row[]> = {};
+          for (const [name, key] of [["cats", "cats"], ["txs", "txs"], ["budgetItems", "budgets"]]) {
+            const all = t.objectStore(name).getAll();
+            all.onsuccess = () => (out[key] = all.result);
+          }
+          t.oncomplete = () => resolve(out as { cats: Row[]; txs: Row[]; budgets: Row[] });
         };
       }),
   );
+  cats.sort((a, b) => Number(a.order) - Number(b.order));
   // An unknown emoji (🐶) falls back to the default expense icon.
-  expect(icons).toEqual(["utensils", "package", "briefcase"]);
+  expect(cats.map((c) => c.icon)).toEqual(["utensils", "package", "briefcase"]);
+  // v4 gave every row a string id and kept references pointing at the same category.
+  const pet = cats[1];
+  expect(typeof pet.id).toBe("string");
+  expect(txs).toHaveLength(1);
+  expect(txs[0]).toMatchObject({ categoryId: pet.id, note: "Hạt cho mèo", amount: 120000 });
+  expect(budgets).toEqual([{ id: `${pet.id}:2026-01`, categoryId: pet.id, month: "2026-01", limit: 500000 }]);
 });
 
 test("every button has at least a 44px touch target", async ({ page }) => {

@@ -24,7 +24,7 @@ export default function Budgets({
   prevBudgetCount: number;
 }) {
   const t = useT();
-  const [editing, setEditing] = useState<number | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const { expense, byCat, totalLimit } = summarize(txs, budgets);
   const catMap = new Map(categories.map((c) => [c.id, c]));
   const limitOf = new Map(budgets.map((b) => [b.categoryId, b.limit]));

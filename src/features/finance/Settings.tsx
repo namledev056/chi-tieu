@@ -18,6 +18,8 @@ import {
   wipeData,
 } from "./repo";
 import { PayeeEditor } from "./Split";
+import SharingSection from "./SharingSection";
+import { useSharing } from "./sharing";
 import { bankName } from "./vietqr";
 import { CategoryIcon, DEFAULT_ICON, ICON_KEYS } from "./icons";
 import { LANGS, useI18n, useT } from "./i18n";
@@ -31,6 +33,7 @@ export default function Settings({ categories }: { categories: Category[] }) {
   const { lang, t, setLang } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState("");
+  const shared = Boolean(useSharing().household);
 
   const doExport = async () => {
     const url = URL.createObjectURL(new Blob([await exportCSV(lang)], { type: "text/csv;charset=utf-8" }));
@@ -51,7 +54,7 @@ export default function Settings({ categories }: { categories: Category[] }) {
   };
 
   const doWipe = async () => {
-    if (!window.confirm(t.confirmWipe)) return;
+    if (!window.confirm(shared ? t.confirmWipeShared : t.confirmWipe)) return;
     await wipeData();
     setMsg(t.wiped);
   };
@@ -69,6 +72,7 @@ export default function Settings({ categories }: { categories: Category[] }) {
         ))}
       </div>
 
+      <SharingSection />
       <PayeeSection />
       {(["expense", "income"] as const).map((type) => (
         <CategorySection key={type} type={type} categories={categories.filter((c) => c.type === type)} />
@@ -78,7 +82,7 @@ export default function Settings({ categories }: { categories: Category[] }) {
         <h2 className={s.secTitle}>{t.data}</h2>
       </div>
       <section className={s.card}>
-        <p className={s.note}>{t.dataNote}</p>
+        <p className={s.note}>{shared ? t.dataNoteShared : t.dataNote}</p>
         <div className={cx(s.actions, s.mt)}>
           <button type="button" className={cx(s.btn, s.btnGhost, s.btnSm)} onClick={doExport}>
             <Download aria-hidden />
@@ -169,7 +173,7 @@ function PayeeSection() {
 
 function CategorySection({ type, categories }: { type: TxType; categories: Category[] }) {
   const t = useT();
-  const [editing, setEditing] = useState<number | "new" | null>(null);
+  const [editing, setEditing] = useState<string | "new" | null>(null);
   return (
     <>
       <div className={s.secHead}>
@@ -229,7 +233,7 @@ function CategoryEditor({ type, cat, onDone }: { type: TxType; cat?: Category; o
   return (
     <form className={s.editor} onSubmit={save}>
       <div className={s.formRow} style={{ marginBottom: 0 }}>
-        <Bubble cat={{ ...(cat ?? { id: 0, order: 0, type }), name, icon, color }} />
+        <Bubble cat={{ ...(cat ?? { id: "", order: 0, type }), name, icon, color }} />
         <input
           className={s.input}
           value={name}

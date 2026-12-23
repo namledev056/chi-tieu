@@ -6,6 +6,7 @@ import { LayoutDashboard, List, Plus, Search, Settings as SettingsIcon, Target }
 import { db, type Transaction } from "./db";
 import { currentMonth, shiftMonth, today } from "./dates";
 import { listCategories, monthBudgets, monthTransactions } from "./repo";
+import { initSharing } from "./sharing";
 import Overview from "./Overview";
 import Transactions, { type TxFilter } from "./Transactions";
 import Budgets from "./Budgets";
@@ -19,7 +20,10 @@ type Tab = "overview" | "transactions" | "budgets" | "settings";
 
 export default function FinanceApp() {
   const t = useT();
-  const [tab, setTab] = useState<Tab>("overview");
+  // An invite link (?join=CODE) opens Settings, where the sharing section picks the code up.
+  const [tab, setTab] = useState<Tab>(() =>
+    new URLSearchParams(window.location.search).has("join") ? "settings" : "overview",
+  );
   const [month, setMonth] = useState(currentMonth);
   const [sheet, setSheet] = useState<{ tx: Transaction | null } | null>(null);
   const [pickMonth, setPickMonth] = useState(false);
@@ -29,7 +33,9 @@ export default function FinanceApp() {
   const [dbError, setDbError] = useState(false);
 
   useEffect(() => {
-    db.open().catch(() => setDbError(true));
+    db.open()
+      .then(initSharing)
+      .catch(() => setDbError(true));
   }, []);
 
   const categories = useLiveQuery(listCategories);

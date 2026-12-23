@@ -8,6 +8,7 @@ import { CategoryIcon } from "./icons";
 import { formatVND } from "./money";
 import { budgetTone } from "./summary";
 import { useT } from "./i18n";
+import { memberName, useSharing } from "./sharing";
 import s from "./finance.module.css";
 
 export const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(" ");
@@ -22,13 +23,20 @@ export function Bubble({ cat }: { cat?: Category }) {
 
 export function TxRow({ tx, cat, onClick }: { tx: Transaction; cat?: Category; onClick: () => void }) {
   const t = useT();
+  const { household } = useSharing();
   const isIn = tx.type === "income";
+  // In a household of two or more, show who added it.
+  const by =
+    tx.by && household && household.members.length > 1
+      ? memberName(household.members.find((m) => m.userId === tx.by))
+      : "";
+  const sub = [tx.note && (cat?.name ?? t.unknown), by].filter(Boolean).join(" · ");
   return (
     <button type="button" className={s.row} onClick={onClick}>
       <Bubble cat={cat} />
       <span className={s.rowMain}>
         <span className={s.rowName}>{tx.note || cat?.name || t.unknown}</span>
-        {tx.note && <span className={s.rowSub}>{cat?.name ?? t.unknown}</span>}
+        {sub && <span className={s.rowSub}>{sub}</span>}
       </span>
       <span className={cx(s.amt, isIn && s.in)}>
         {`${isIn ? "+" : "−"}${formatVND(tx.amount)}`}

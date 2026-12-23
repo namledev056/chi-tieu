@@ -4,14 +4,14 @@ export interface MonthSummary {
   income: number;
   expense: number;
   /** Spending per category */
-  byCat: Map<number, number>;
+  byCat: Map<string, number>;
   totalLimit: number;
 }
 
 export function summarize(txs: Transaction[], budgets: Budget[]): MonthSummary {
   let income = 0;
   let expense = 0;
-  const byCat = new Map<number, number>();
+  const byCat = new Map<string, number>();
   for (const t of txs) {
     if (t.type === "income") income += t.amount;
     else {
