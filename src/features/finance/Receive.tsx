@@ -13,22 +13,18 @@ import { useT } from "./i18n";
 import s from "./finance.module.css";
 
 /** Floating "Receive" button on the overview: opens the payment QR sheet. */
-export function ReceiveButton() {
+/** Header icon on the overview. The sheet is rendered by the caller, outside the sticky header. */
+export function ReceiveButton({ onClick }: { onClick: () => void }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
   return (
-    <>
-      <button type="button" className={s.fab} onClick={() => setOpen(true)}>
-        <QrCode aria-hidden />
-        {t.receive}
-      </button>
-      {open && <ReceiveSheet onClose={() => setOpen(false)} />}
-    </>
+    <button type="button" className={s.iconBtn} aria-label={t.receive} title={t.receive} onClick={onClick}>
+      <QrCode aria-hidden />
+    </button>
   );
 }
 
 /** My VietQR code for receiving money, with an optional amount. Add the account here if missing. */
-function ReceiveSheet({ onClose }: { onClose: () => void }) {
+export function ReceiveSheet({ onClose }: { onClose: () => void }) {
   const t = useT();
   const payee = useLiveQuery(getPayee);
   const [editing, setEditing] = useState(false);

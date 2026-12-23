@@ -128,7 +128,7 @@ test("Split bill only appears for expenses and needs an amount first", async ({ 
   await expect(tx.getByRole("button", { name: "Chia tiền" })).toHaveCount(0);
 });
 
-test("floating Receive button: add an account, then show and share my QR with an optional amount", async ({ page }) => {
+test("Receive button in the header: add an account, then show and share my QR with an optional amount", async ({ page }) => {
   await page.goto("/");
   const fab = page.getByRole("button", { name: "Nhận tiền", exact: true });
   await expect(fab).toBeVisible();

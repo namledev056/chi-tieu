@@ -14,7 +14,7 @@ import Settings from "./Settings";
 import Report from "./ReportView";
 import Debts from "./DebtsView";
 import TxSheet from "./TxSheet";
-import { ReceiveButton } from "./Receive";
+import { ReceiveButton, ReceiveSheet } from "./Receive";
 import { cx, Loading, LoadError, MonthButton, MonthSheet } from "./ui";
 import { useT } from "./i18n";
 import s from "./finance.module.css";
@@ -34,6 +34,7 @@ export default function FinanceApp() {
   const [query, setQuery] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [dbError, setDbError] = useState(false);
+  const [receiving, setReceiving] = useState(false);
 
   useEffect(() => {
     db.open()
@@ -59,9 +60,12 @@ export default function FinanceApp() {
     tab === "overview" ? (
       <>
         {monthBtn(false)}
-        <button type="button" className={s.iconBtn} aria-label={t.openReport} onClick={() => setTab("report")}>
-          <BarChart3 />
-        </button>
+        <div className={s.topActions}>
+          {ready && !dbError && <ReceiveButton onClick={() => setReceiving(true)} />}
+          <button type="button" className={s.iconBtn} aria-label={t.openReport} onClick={() => setTab("report")}>
+            <BarChart3 />
+          </button>
+        </div>
       </>
     ) : tab === "report" ? (
       <>
@@ -120,6 +124,7 @@ export default function FinanceApp() {
         onAdd={openAdd}
         goTransactions={() => setTab("transactions")}
         goBudgets={() => setTab("budgets")}
+        goReport={() => setTab("report")}
       />
     );
   else if (tab === "transactions")
@@ -162,7 +167,7 @@ export default function FinanceApp() {
     <div className={s.app}>
       <div className={s.shell}>
         <header className={s.top}>{header}</header>
-        <main className={tab === "overview" ? s.withFab : undefined}>{content}</main>
+        <main>{content}</main>
       </div>
 
       <nav className={s.nav} aria-label={t.nav}>
@@ -184,7 +189,7 @@ export default function FinanceApp() {
         </div>
       </nav>
 
-      {tab === "overview" && ready && !dbError && !sheet && <ReceiveButton />}
+      {receiving && <ReceiveSheet onClose={() => setReceiving(false)} />}
       {sheet && categories && (
         <TxSheet tx={sheet.tx} categories={categories} defaultDate={defaultDate} onClose={closeSheet} />
       )}

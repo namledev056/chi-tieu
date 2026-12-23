@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { Check, CreditCard, FileUp, Landmark, Plus } from "lucide-react";
+import { Check, CreditCard, FileUp, HandCoins, Landmark, Plus } from "lucide-react";
 import type { Debt, DebtKind, DebtPlan } from "./db";
 import { currentMonth, monthParts, shiftMonth, today } from "./dates";
 import { debtStatus, DebtFileError, monthTotals, parseDebtFile, projectedTotals, type DebtStatus } from "./debts";
@@ -127,8 +127,12 @@ export default function Debts({ month, setMonth }: { month: string; setMonth: (m
   if (!debts.length)
     return (
       <>
-        <section className={s.card}>
-          <p className={s.note}>{t.debtIntro}</p>
+        <section className={cx(s.card, s.empty)}>
+          <div className={s.emptyIc}>
+            <HandCoins aria-hidden />
+          </div>
+          <h2>{t.debtEmptyTitle}</h2>
+          <p>{t.debtIntro}</p>
           {actions}
           {status}
         </section>
