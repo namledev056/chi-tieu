@@ -24,11 +24,11 @@ test("switching to English in Settings translates the app and persists", async (
 test.describe("English browser", () => {
   test.use({ locale: "en-US" });
 
-  test("defaults to English with English category names", async ({ page }) => {
+  test("still defaults to Vietnamese with Vietnamese category names", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "Add transaction" }).click();
-    const sheet = page.getByRole("dialog", { name: "Add transaction" });
-    await expect(sheet.getByRole("radio", { name: "Food", exact: true })).toBeVisible();
-    await expect(sheet.getByRole("radio", { name: "Other", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Thêm giao dịch" }).click();
+    const sheet = page.getByRole("dialog", { name: "Thêm giao dịch" });
+    await expect(sheet.getByRole("radio", { name: "Ăn uống", exact: true })).toBeVisible();
+    await expect(sheet.getByRole("radio", { name: "Khác", exact: true })).toBeVisible();
   });
 });

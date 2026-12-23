@@ -545,10 +545,10 @@ export function detectLang(): Lang {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === "vi" || saved === "en") return saved;
   } catch {
-    // Storage may be blocked (private mode); fall through to the browser language.
+    // Storage may be blocked (private mode); use the default.
   }
-  if (typeof navigator === "undefined") return "vi";
-  return navigator.language.toLowerCase().startsWith("vi") ? "vi" : "en";
+  // Vietnamese by default, whatever the browser language; English is a choice in Settings.
+  return "vi";
 }
 
 const LangContext = createContext<{ lang: Lang; t: Dict; setLang: (l: Lang) => void }>({

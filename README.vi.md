@@ -12,7 +12,7 @@ App quản lý chi tiêu cá nhân, chạy hoàn toàn trên trình duyệt. D�
 - **Chia tiền**: chia hoá đơn cho nhiều người và tạo mã **VietQR** để chuyển khoản; quét mã QR ngân hàng để lấy thông tin người nhận.
 - **Dùng chung với gia đình** (không bắt buộc): tạo nhóm, gửi link mời cho vợ/chồng là cả hai cùng thấy giao dịch, danh mục và ngân sách. Không cần email hay mật khẩu. Mỗi giao dịch có ghi ai đã nhập.
 - **Sao lưu**: xuất/nhập CSV.
-- **Song ngữ**: tiếng Việt và tiếng Anh, đổi trong Cài đặt.
+- **Song ngữ**: tiếng Việt (mặc định) và tiếng Anh, đổi trong Cài đặt.
 - **PWA**: cài lên màn hình chính, dùng được khi offline.
 
 ## Quyền riêng tư

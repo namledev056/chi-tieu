@@ -12,7 +12,7 @@ A personal expense tracker that runs entirely in your browser. Your data stays o
 - **Split bill**: split an expense between several people and generate a **VietQR** code for each share; scan a bank QR image to fill in the receiving account.
 - **Share with family** (optional): create a household, send your partner the invite link, and you both see the same transactions, categories and budgets. No email or password. Each transaction shows who added it.
 - **Backup**: CSV export and import.
-- **Bilingual**: Vietnamese and English, switchable in Settings. The default follows your browser language.
+- **Bilingual**: Vietnamese and English, switchable in Settings. Vietnamese is the default.
 - **PWA**: install to your home screen and use it offline.
 
 ## Privacy
