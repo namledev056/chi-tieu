@@ -12,6 +12,7 @@ import Transactions, { type TxFilter } from "./Transactions";
 import Budgets from "./Budgets";
 import Settings from "./Settings";
 import TxSheet from "./TxSheet";
+import { ReceiveButton } from "./Receive";
 import { cx, Loading, LoadError, MonthButton, MonthSheet } from "./ui";
 import { useT } from "./i18n";
 import s from "./finance.module.css";
@@ -137,7 +138,7 @@ export default function FinanceApp() {
     <div className={s.app}>
       <div className={s.shell}>
         <header className={s.top}>{header}</header>
-        <main>{content}</main>
+        <main className={tab === "overview" ? s.withFab : undefined}>{content}</main>
       </div>
 
       <nav className={s.nav} aria-label={t.nav}>
@@ -158,6 +159,7 @@ export default function FinanceApp() {
         </div>
       </nav>
 
+      {tab === "overview" && ready && !dbError && !sheet && <ReceiveButton />}
       {sheet && categories && (
         <TxSheet tx={sheet.tx} categories={categories} defaultDate={defaultDate} onClose={closeSheet} />
       )}

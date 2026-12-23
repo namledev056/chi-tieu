@@ -160,7 +160,16 @@ export function PayeeEditor({ payee, onDone }: { payee: Payee | null; onDone: ()
 
 /* ---------- Image for sharing ---------- */
 
-async function renderShareImage(o: { qr: string; amount: number; payee: Payee; note: string; t: Dict }) {
+/** White card with the QR, bank and account. `heading` defaults to the split-bill heading. */
+export async function renderShareImage(o: {
+  qr: string;
+  /** 0 for a QR without an amount: the payee's name (or bank) is shown big instead. */
+  amount: number;
+  payee: Payee;
+  note: string;
+  t: Dict;
+  heading?: string;
+}) {
   const W = 720;
   const H = 1040;
   const canvas = document.createElement("canvas");
@@ -173,10 +182,15 @@ async function renderShareImage(o: { qr: string; amount: number; payee: Payee; n
   ctx.textAlign = "center";
   ctx.fillStyle = "#5f646b";
   ctx.font = `600 30px ${font}`;
-  ctx.fillText(o.t.shareHeading, W / 2, 80);
+  ctx.fillText(o.heading ?? o.t.shareHeading, W / 2, 80);
   ctx.fillStyle = "#1b1d1f";
-  ctx.font = `800 72px ${font}`;
-  ctx.fillText(formatVND(o.amount), W / 2, 165);
+  if (o.amount) {
+    ctx.font = `800 72px ${font}`;
+    ctx.fillText(formatVND(o.amount), W / 2, 165);
+  } else {
+    ctx.font = `800 52px ${font}`;
+    ctx.fillText(o.payee.name || bankName(o.payee.bin, o.t), W / 2, 160, W - 80);
+  }
 
   const img = new Image();
   img.src = o.qr;

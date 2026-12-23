@@ -184,6 +184,14 @@ const vi = {
   transferNote: "Nội dung chuyển khoản",
   saveImage: "Lưu ảnh",
   shareQr: "Chia sẻ mã QR",
+  receive: "Nhận tiền",
+  receiveTitle: "Mã QR nhận tiền",
+  receiveHeading: "Quét mã để chuyển khoản",
+  receiveIntro: "Thêm tài khoản ngân hàng một lần, sau đó bấm Nhận tiền để đưa mã QR cho người khác quét.",
+  amountOptional: "Số tiền (không bắt buộc)",
+  receiveQrAlt: (bank: string, account: string) => `Mã QR nhận tiền: ${bank} · ${account}`,
+  receiveShareText: (who: string) => `Chuyển khoản cho ${who}: quét mã QR này.`,
+  receiveFile: "ma-qr-nhan-tien.png",
 
   /** Screen-reader names for the icon picker. */
   icons: {
@@ -446,6 +454,14 @@ const en: Dict = {
   transferNote: "Transfer note",
   saveImage: "Save image",
   shareQr: "Share QR code",
+  receive: "Receive",
+  receiveTitle: "Payment QR code",
+  receiveHeading: "Scan to pay",
+  receiveIntro: "Add your bank account once, then tap Receive to show your QR code for others to scan.",
+  amountOptional: "Amount (optional)",
+  receiveQrAlt: (bank, account) => `Payment QR code: ${bank} · ${account}`,
+  receiveShareText: (who) => `Transfer to ${who}: scan this QR code.`,
+  receiveFile: "payment-qr.png",
 
   icons: {
     utensils: "Food",

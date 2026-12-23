@@ -127,3 +127,33 @@ test("Split bill only appears for expenses and needs an amount first", async ({ 
   await tx.getByRole("button", { name: "Khoản thu" }).click();
   await expect(tx.getByRole("button", { name: "Chia tiền" })).toHaveCount(0);
 });
+
+test("floating Receive button: add an account, then show and share my QR with an optional amount", async ({ page }) => {
+  await page.goto("/");
+  const fab = page.getByRole("button", { name: "Nhận tiền", exact: true });
+  await expect(fab).toBeVisible();
+  await fab.click();
+
+  const sheet = page.getByRole("dialog", { name: "Mã QR nhận tiền" });
+  await expect(sheet).toContainText("Thêm tài khoản ngân hàng một lần");
+  await sheet.getByLabel("Ngân hàng", { exact: true }).selectOption({ label: "Vietcombank" });
+  await sheet.getByLabel("Số tài khoản").fill("0123456789");
+  await sheet.getByRole("button", { name: "Lưu tài khoản" }).click();
+
+  const qr = sheet.getByRole("img", { name: /Mã QR nhận tiền: Vietcombank · 0123456789/ });
+  await expect(qr).toBeVisible();
+  const noAmount = await qr.getAttribute("data-payload");
+  expect(noAmount).toContain("0123456789");
+  expect(noAmount).toContain("010211"); // static QR: no amount
+
+  await sheet.getByLabel("Số tiền (không bắt buộc)").fill("150000");
+  await expect(sheet.getByLabel("Số tiền (không bắt buộc)")).toHaveValue("150.000");
+  await expect(sheet).toContainText("150.000 ₫");
+  await expect(qr).toHaveAttribute("data-payload", /5406150000/); // amount field 54
+
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  // Only on the overview.
+  await page.getByRole("navigation", { name: "Điều hướng" }).getByRole("button", { name: "Giao dịch", exact: true }).click();
+  await expect(fab).toBeHidden();
+});
