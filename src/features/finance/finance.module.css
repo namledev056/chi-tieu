@@ -1466,3 +1466,10 @@ select.input {
 .withFab {
   padding-bottom: 64px;
 }
+
+/* Result of reading a receipt photo, under the amount */
+.scanNote {
+  margin: -6px 4px 8px;
+  font-size: 14px;
+  color: var(--muted);
+}

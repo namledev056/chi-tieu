@@ -6,7 +6,8 @@ App quản lý chi tiêu cá nhân, chạy hoàn toàn trên trình duyệt. D�
 
 ## Tính năng
 
-- **Giao dịch**: ghi thu/chi theo danh mục, tìm kiếm, xem theo tháng.
+- **Giao dịch**: ghi thu/chi theo danh mục, tìm kiếm, xem theo tháng. Phím + để cộng nhiều khoản lẻ.
+- **Quét bill hoặc ảnh chuyển khoản**: chọn ảnh có sẵn hoặc chụp mới, app tự điền số tiền, ngày, ghi chú, thu hay chi và đoán danh mục để bạn kiểm tra rồi lưu. Chữ được đọc ngay trên máy (Tesseract, mô hình tiếng Việt), ảnh không bị gửi đi đâu.
 - **Tổng quan**: tổng thu, tổng chi, số dư và phân bổ theo danh mục.
 - **Ngân sách**: đặt hạn mức theo danh mục, cộng thêm vào hạn mức đang có.
 - **Chia tiền**: chia hoá đơn cho nhiều người và tạo mã **VietQR** để chuyển khoản; quét mã QR ngân hàng để lấy thông tin người nhận.

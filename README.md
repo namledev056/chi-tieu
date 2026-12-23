@@ -6,7 +6,8 @@ A personal expense tracker that runs entirely in your browser. Your data stays o
 
 ## Features
 
-- **Transactions**: log income and expenses by category, search, browse by month.
+- **Transactions**: log income and expenses by category, search, browse by month. A + key adds up several small amounts.
+- **Scan a receipt or transfer screenshot**: pick or take a photo and the amount, date, note, income/expense and a likely category are filled in for you to check. Text is read on the device (Tesseract, Vietnamese model); the photo is never uploaded.
 - **Overview**: total income, total spending, net balance and a per-category breakdown.
 - **Budgets**: set monthly limits per category, or add to an existing limit.
 - **Split bill**: split an expense between several people and generate a **VietQR** code for each share; scan a bank QR image to fill in the receiving account.

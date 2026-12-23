@@ -1,8 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Calendar, Delete, Plus, Users } from "lucide-react";
-import type { Category, Transaction, TxType } from "./db";
+import { Calendar, Delete, Plus, ScanText, Users } from "lucide-react";
+import { defaultCategoryId, type Category, type Transaction, type TxType } from "./db";
+import { HINT_TO_DEFAULT_INDEX, parseReceipt, type ReceiptGuess } from "./receipt";
 import { shortDateLabel } from "./dates";
 import { formatAmountInput, formatVND } from "./money";
 import { deleteTransaction, saveTransaction } from "./repo";
@@ -45,6 +46,9 @@ export default function TxSheet({
   const [note, setNote] = useState(tx?.note ?? "");
   const [busy, setBusy] = useState(false);
   const [splitting, setSplitting] = useState(false);
+  /** Reading a receipt photo: progress 0..100 while busy, then a result message. */
+  const [scan, setScan] = useState<{ progress: number } | { message: string; error?: boolean } | null>(null);
+  const scanRef = useRef<HTMLInputElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
   const amountRef = useRef<HTMLDivElement>(null);
   const valueRef = useRef<HTMLSpanElement>(null);
@@ -122,6 +126,31 @@ export default function TxSheet({
     setCategoryId(categories.find((c) => c.type === next)?.id);
   };
 
+  /** Prefill the form from what the photo showed; the user still reviews and taps Save. */
+  const applyGuess = (g: ReceiptGuess) => {
+    const ofType = categories.filter((c) => c.type === g.type);
+    const hinted = g.category && ofType.find((c) => c.id === defaultCategoryId(HINT_TO_DEFAULT_INDEX[g.category!]));
+    const kept = g.type === type ? ofType.find((c) => c.id === categoryId) : undefined;
+    setType(g.type);
+    setCategoryId((hinted || kept || ofType[0])?.id);
+    if (g.amount) setDigits(String(g.amount));
+    if (g.date) setDate(g.date);
+    if (g.note && !note.trim()) setNote(g.note);
+  };
+
+  const scanImage = async (file: File) => {
+    setScan({ progress: 0 });
+    try {
+      const { readImageText } = await import("./ocr");
+      const text = await readImageText(file, (p) => setScan({ progress: Math.round(p * 100) }));
+      const guess = parseReceipt(text);
+      applyGuess(guess);
+      setScan(guess.amount ? { message: t.scanFilled } : { message: t.scanNoAmount, error: true });
+    } catch {
+      setScan({ message: t.scanError, error: true });
+    }
+  };
+
   const remove = async () => {
     if (!tx || !window.confirm(t.confirmDeleteTx)) return;
     await deleteTransaction(tx.id);
@@ -158,6 +187,31 @@ export default function TxSheet({
             ))}
           </div>
           <div className={s.topActions}>
+            {!tx && (
+              <button
+                type="button"
+                className={s.iconBtn}
+                onClick={() => scanRef.current?.click()}
+                disabled={scan !== null && "progress" in scan}
+                aria-label={t.scanReceipt}
+                title={t.scanReceipt}
+              >
+                <ScanText aria-hidden />
+              </button>
+            )}
+            {/* No `capture`: phones offer both the camera and the photo library. */}
+            <input
+              ref={scanRef}
+              type="file"
+              accept="image/*"
+              hidden
+              aria-label={t.scanReceipt}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) scanImage(f);
+                e.target.value = "";
+              }}
+            />
             {tx && (
               <button type="button" className={s.textDanger} onClick={remove}>
                 {t.delete}
@@ -194,6 +248,15 @@ export default function TxSheet({
             <small>₫</small>
           </div>
         </div>
+        {scan && (
+          <p
+            className={cx(s.scanNote, "error" in scan && scan.error && s.errorText)}
+            role="status"
+            data-testid="scan-status"
+          >
+            {"progress" in scan ? t.scanning(scan.progress) : scan.message}
+          </p>
+        )}
         {isSum && (
           <p className={s.sumLine} data-testid="sum-line" aria-label={t.sumOf(sumLine, formatVND(amount))}>
             {sumLine}

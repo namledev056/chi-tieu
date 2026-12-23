@@ -46,3 +46,6 @@ next-env.d.ts
 /blob-report/
 /playwright/.cache/
 !.env.example
+
+# OCR assets, copied from node_modules by scripts/copy-ocr-assets.mjs
+/public/ocr
