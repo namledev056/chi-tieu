@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Calendar, Delete, Users } from "lucide-react";
+import { Calendar, Delete, Plus, Users } from "lucide-react";
 import type { Category, Transaction, TxType } from "./db";
 import { shortDateLabel } from "./dates";
-import { formatAmountInput } from "./money";
+import { formatAmountInput, formatVND } from "./money";
 import { deleteTransaction, saveTransaction } from "./repo";
 import { CategoryIcon } from "./icons";
 import SplitSheet from "./Split";
@@ -12,8 +12,14 @@ import { CloseButton, cx } from "./ui";
 import { useT } from "./i18n";
 import s from "./finance.module.css";
 
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "000", "0"];
-const MAX_DIGITS = 11; // up to 99.999.999.999 ₫
+const MAX_DIGITS = 11; // per term: up to 99.999.999.999 ₫
+const MAX_TERMS = 30;
+const MAX_TOTAL = 999_999_999_999;
+
+/** The amount is a sum of terms, e.g. "25000+18000+7" for several small purchases. */
+const termsOf = (expr: string) => expr.split("+");
+const totalOf = (expr: string) =>
+  Math.min(termsOf(expr).reduce((sum, d) => sum + Number(d || 0), 0), MAX_TOTAL);
 
 /** Column count that avoids a lone item on the last row (9 items: 5 + 4 instead of 4 + 4 + 1). */
 const gridCols = (n: number) => [4, 5, 3].find((c) => n <= c || n % c !== 1) ?? 4;
@@ -44,8 +50,13 @@ export default function TxSheet({
   const valueRef = useRef<HTMLSpanElement>(null);
 
   const visible = categories.filter((c) => c.type === type);
-  const amount = Number(digits || 0);
-  const shown = digits ? formatAmountInput(digits) : "0";
+  const amount = totalOf(digits);
+  const shown = amount ? formatAmountInput(String(amount)) : "0";
+  const isSum = digits.includes("+");
+  const sumLine = termsOf(digits)
+    .map((d) => (d ? formatAmountInput(d) : ""))
+    .join(" + ")
+    .trim();
 
   // Shrink the digits until they fit beside the date button (40px down to 18px).
   useLayoutEffect(() => {
@@ -70,9 +81,14 @@ export default function TxSheet({
   const press = useCallback((key: string) => {
     setDigits((d) => {
       if (key === "back") return d.slice(0, -1);
-      const next = (d === "0" ? "" : d) + key;
-      if (next.replace(/^0+/, "") === "") return "";
-      return next.length > MAX_DIGITS ? d : next;
+      const terms = termsOf(d);
+      const last = terms[terms.length - 1];
+      // "+" starts a new term, but only after a number and not twice in a row.
+      if (key === "+") return last && terms.length < MAX_TERMS ? `${d}+` : d;
+      const next = (last === "0" ? "" : last) + key;
+      if (next.replace(/^0+/, "") === "" || next.length > MAX_DIGITS) return d; // no leading zeros
+      terms[terms.length - 1] = next;
+      return terms.join("+");
     });
   }, []);
 
@@ -93,6 +109,7 @@ export default function TxSheet({
         return;
       }
       if (/^\d$/.test(e.key)) press(e.key);
+      else if (e.key === "+") press("+");
       else if (e.key === "Backspace") press("back");
       else if (e.key === "Enter") save();
     };
@@ -110,6 +127,12 @@ export default function TxSheet({
     await deleteTransaction(tx.id);
     onClose();
   };
+
+  const digitKey = (k: string) => (
+    <button key={k} type="button" onClick={() => press(k)}>
+      {k}
+    </button>
+  );
 
   const openDate = () => {
     const el = dateRef.current;
@@ -164,13 +187,18 @@ export default function TxSheet({
             aria-live="polite"
             aria-label={t.amount}
           >
-            <span ref={valueRef} className={cx(s.amountValue, !digits && s.amountEmpty)}>
+            <span ref={valueRef} className={cx(s.amountValue, !amount && s.amountEmpty)}>
               {shown}
             </span>
             <span className={s.caret} aria-hidden />
             <small>₫</small>
           </div>
         </div>
+        {isSum && (
+          <p className={s.sumLine} data-testid="sum-line" aria-label={t.sumOf(sumLine, formatVND(amount))}>
+            {sumLine}
+          </p>
+        )}
 
         <div
           className={s.catGrid}
@@ -207,14 +235,25 @@ export default function TxSheet({
           />
         </div>
 
+        {/* 4 columns: ⌫ above a tall + on the right; 000 and a wide 0 on the last row. */}
         <div className={s.keypad}>
-          {KEYS.map((k) => (
-            <button key={k} type="button" onClick={() => press(k)}>
-              {k}
-            </button>
-          ))}
+          {["1", "2", "3"].map(digitKey)}
           <button type="button" onClick={() => press("back")} aria-label={t.backspace}>
             <Delete aria-hidden />
+          </button>
+          {["4", "5", "6"].map(digitKey)}
+          <button
+            type="button"
+            className={s.keyPlus}
+            onClick={() => press("+")}
+            aria-label={t.addAmount}
+            disabled={!digits || digits.endsWith("+")}
+          >
+            <Plus aria-hidden />
+          </button>
+          {["7", "8", "9", "000"].map(digitKey)}
+          <button type="button" className={s.keyWide} onClick={() => press("0")}>
+            0
           </button>
         </div>
 

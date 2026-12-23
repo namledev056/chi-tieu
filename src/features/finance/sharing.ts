@@ -82,13 +82,15 @@ async function supabase() {
 
 /** Errors the UI explains; anything else is shown as a generic failure. */
 export class SharingError extends Error {
-  constructor(public code: "invalidInvite" | "anonDisabled" | "network" | "unknown", message?: string) {
+  constructor(public code: "invalidInvite" | "anonDisabled" | "schemaOutdated" | "network" | "unknown", message?: string) {
     super(message ?? code);
   }
 }
 
-function fail(error: { message?: string } | null | undefined): never {
+function fail(error: { message?: string; code?: string } | null | undefined): never {
   const msg = error?.message ?? "";
+  // PGRST202: function not found; 42703: column missing. Both mean supabase/schema.sql is older than the app.
+  if (error?.code === "PGRST202" || error?.code === "42703") throw new SharingError("schemaOutdated", msg);
   if (/invalid invite/i.test(msg)) throw new SharingError("invalidInvite", msg);
   if (/anonymous sign-ins are disabled/i.test(msg)) throw new SharingError("anonDisabled", msg);
   if (/fetch|network/i.test(msg) || (typeof navigator !== "undefined" && !navigator.onLine))

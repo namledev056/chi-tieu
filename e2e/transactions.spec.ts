@@ -107,3 +107,34 @@ test("pick another month then return to this month", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Chọn tháng" })).toBeHidden();
 });
+
+test("the + key adds up several small amounts into one transaction", async ({ page }) => {
+  await page.getByRole("button", { name: "Thêm giao dịch" }).click();
+  const sheet = page.getByRole("dialog", { name: "Thêm giao dịch" });
+  const plus = sheet.getByRole("button", { name: "Cộng thêm khoản" });
+  await expect(plus).toBeDisabled(); // nothing to add to yet
+
+  await typeAmount(page, 25000);
+  await plus.click();
+  await expect(plus).toBeDisabled(); // no "+ +"
+  await typeAmount(page, 18000);
+  await page.keyboard.press("+"); // physical keyboard works too
+  await typeAmount(page, 7500);
+
+  await expect(sheet.getByTestId("sum-line")).toHaveText("25.000 + 18.000 + 7.500");
+  await expect(sheet.getByLabel("Số tiền")).toContainText("50.500");
+
+  // Backspace edits the last term, then removes the "+".
+  for (let i = 0; i < 5; i++) await sheet.getByRole("button", { name: "Xóa một số" }).click();
+  await expect(sheet.getByTestId("sum-line")).toHaveText("25.000 + 18.000");
+  await expect(sheet.getByLabel("Số tiền")).toContainText("43.000");
+  await plus.click();
+  await typeAmount(page, 2000);
+  await expect(sheet.getByTestId("sum-line")).toHaveText("25.000 + 18.000 + 2.000");
+
+  await sheet.getByRole("radio", { name: "Ăn uống", exact: true }).click();
+  await sheet.getByLabel("Ghi chú").fill("Đi chợ");
+  await sheet.getByRole("button", { name: "Lưu khoản chi" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("button", { name: /Đi chợ.*Ăn uống/ })).toContainText(`−${vnd(45000)}`);
+});

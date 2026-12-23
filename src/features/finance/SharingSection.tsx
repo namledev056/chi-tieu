@@ -26,6 +26,8 @@ const errorText = (t: Dict, err: unknown) => {
     ? t.errInvalidInvite
     : code === "anonDisabled"
       ? t.errAnonDisabled
+      : code === "schemaOutdated"
+        ? t.errSchemaOutdated
       : code === "network"
         ? t.errNetwork
         : t.errUnknown;

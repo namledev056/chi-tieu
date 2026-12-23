@@ -946,7 +946,7 @@
 
 .keypad {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, 1fr) minmax(64px, 0.8fr);
   gap: 6px;
   margin-bottom: 10px;
 }
@@ -970,6 +970,32 @@
 .keypad svg {
   width: 22px;
   height: 22px;
+}
+
+/* Tall "+" on the right (rows 2–4), for adding up several small amounts */
+.keypad .keyPlus {
+  grid-row: span 3;
+  height: auto;
+  background: var(--grout);
+}
+
+.keypad .keyPlus:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.keypad .keyWide {
+  grid-column: span 2;
+}
+
+/* "25.000 + 18.000 + 7.000" under the total */
+.sumLine {
+  margin: -6px 4px 8px;
+  text-align: right;
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .btn {
