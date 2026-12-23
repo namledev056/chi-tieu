@@ -10,7 +10,7 @@ A personal expense tracker that runs entirely in your browser. Your data stays o
 - **Overview**: total income, total spending, net balance and a per-category breakdown.
 - **Budgets**: set monthly limits per category, or add to an existing limit.
 - **Split bill**: split an expense between several people and generate a **VietQR** code for each share; scan a bank QR image to fill in the receiving account.
-- **Share with family** (optional): you and your partner sign in by email and see the same transactions, categories and budgets on both phones, with each transaction showing who added it.
+- **Share with family** (optional): create a household, send your partner the invite link, and you both see the same transactions, categories and budgets. No email or password. Each transaction shows who added it.
 - **Backup**: CSV export and import.
 - **Bilingual**: Vietnamese and English, switchable in Settings. The default follows your browser language.
 - **PWA**: install to your home screen and use it offline.
@@ -49,12 +49,12 @@ Open `http://<your-computer-name-or-IP>:3100` on your phone (for example `http:/
 Sharing needs a Supabase project, and the free tier is enough. The app stays local-first: it reads and writes IndexedDB as before, works offline, and syncs changes in the background. If you both edit the same item, the later edit wins.
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. In **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql). It creates the tables, row-level security and functions, and you can run it again safely.
-3. In **Authentication → Email Templates → Magic Link**, add the code to the email, for example `<p>Your sign-in code: <b>{{ .Token }}</b></p>`. The app signs you in with this code, because a link in the email would open the browser rather than the installed app.
+2. In **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql). It creates the tables, row-level security and functions. It is safe to run again, and you should run it again after updating the app.
+3. In **Authentication → Sign In / Providers**, turn on **Allow anonymous sign-ins**. The app has no sign-in screen: each device joins as an anonymous user.
 4. Copy `.env.example` to `.env.local` and fill in **Project URL** and the **anon public** key from **Project Settings → API**. Then rebuild (`npm run build && npm start`).
-5. On your phone: **Settings → Share with family →** sign in → **Create household → Invite your partner**. Send the link, or let them scan the QR code. On their phone they sign in, then choose whether to add the data already on their phone to the household or discard it.
+5. On your phone: **Settings → Share with family →** enter your name → **Create household → Invite your partner**. Send the link, or let them scan the QR code. They open it, enter their name, choose whether to add the data already on their phone or discard it, and tap **Join**.
 
-Supabase's built-in email sender allows only a few emails per hour. For more, set up your own SMTP in Supabase.
+A device is recognized by its browser data. If someone clears it or switches phones, send them a new invite link. The household's data stays on the other phone and in Supabase.
 
 ## Testing
 

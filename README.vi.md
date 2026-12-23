@@ -10,7 +10,7 @@ App quản lý chi tiêu cá nhân, chạy hoàn toàn trên trình duyệt. D�
 - **Tổng quan**: tổng thu, tổng chi, số dư và phân bổ theo danh mục.
 - **Ngân sách**: đặt hạn mức theo danh mục, cộng thêm vào hạn mức đang có.
 - **Chia tiền**: chia hoá đơn cho nhiều người và tạo mã **VietQR** để chuyển khoản; quét mã QR ngân hàng để lấy thông tin người nhận.
-- **Dùng chung với gia đình** (không bắt buộc): hai vợ chồng đăng nhập bằng email, cùng thấy giao dịch, danh mục và ngân sách trên cả hai điện thoại. Mỗi giao dịch có ghi ai đã nhập.
+- **Dùng chung với gia đình** (không bắt buộc): tạo nhóm, gửi link mời cho vợ/chồng là cả hai cùng thấy giao dịch, danh mục và ngân sách. Không cần email hay mật khẩu. Mỗi giao dịch có ghi ai đã nhập.
 - **Sao lưu**: xuất/nhập CSV.
 - **Song ngữ**: tiếng Việt và tiếng Anh, đổi trong Cài đặt.
 - **PWA**: cài lên màn hình chính, dùng được khi offline.
@@ -26,12 +26,12 @@ Tính năng dùng chung chỉ hoạt động khi bạn tự cấu hình. Khi t�
 Cần một project Supabase, gói miễn phí là đủ. App vẫn local-first: vẫn đọc ghi IndexedDB như cũ, vẫn dùng offline được, còn thay đổi thì được đồng bộ ngầm. Nếu hai người cùng sửa một mục, bản sửa sau cùng được giữ.
 
 1. Tạo project tại [supabase.com](https://supabase.com).
-2. Vào **SQL Editor**, chạy file [`supabase/schema.sql`](supabase/schema.sql). File này tạo bảng, phân quyền RLS và các hàm. Chạy lại nhiều lần cũng không sao.
-3. Vào **Authentication → Email Templates → Magic Link**, thêm mã vào nội dung email, ví dụ `<p>Mã đăng nhập: <b>{{ .Token }}</b></p>`. App đăng nhập bằng mã này, vì bấm link trong email sẽ mở trình duyệt chứ không mở app đã cài.
+2. Vào **SQL Editor**, chạy file [`supabase/schema.sql`](supabase/schema.sql). File này tạo bảng, phân quyền RLS và các hàm. Chạy lại nhiều lần cũng không sao, và nên chạy lại mỗi khi cập nhật app.
+3. Vào **Authentication → Sign In / Providers**, bật **Allow anonymous sign-ins**. App không có màn đăng nhập: mỗi máy tham gia nhóm bằng một tài khoản ẩn danh.
 4. Chép `.env.example` thành `.env.local`, điền **Project URL** và khoá **anon public** lấy ở **Project Settings → API**. Sau đó build lại (`npm run build && npm start`).
-5. Trên điện thoại: **Cài đặt → Dùng chung với gia đình →** đăng nhập **→ Tạo nhóm gia đình → Mời vợ/chồng**. Gửi link mời, hoặc cho người kia quét mã QR. Trên máy họ, người kia đăng nhập rồi chọn gộp dữ liệu đang có vào nhóm hay bỏ đi.
+5. Trên điện thoại: **Cài đặt → Dùng chung với gia đình →** nhập tên **→ Tạo nhóm gia đình → Mời vợ/chồng**. Gửi link mời, hoặc cho người kia quét mã QR. Người kia mở link, nhập tên, chọn gộp dữ liệu đang có trên máy họ hay bỏ đi, rồi bấm **Tham gia**.
 
-Dịch vụ gửi email có sẵn của Supabase chỉ gửi được vài email mỗi giờ. Muốn gửi nhiều hơn thì cấu hình SMTP riêng trong Supabase.
+Mỗi máy được nhận ra qua dữ liệu trình duyệt. Nếu ai đó xoá dữ liệu trình duyệt hoặc đổi máy thì gửi lại link mời mới cho họ. Dữ liệu của nhóm vẫn còn trên máy người kia và trên Supabase.
 
 ## Công nghệ
 

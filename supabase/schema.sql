@@ -1,6 +1,8 @@
 -- Chi tiêu: household sharing schema for Supabase.
--- Run once in the Supabase dashboard: SQL Editor → New query → paste this file → Run.
--- Safe to re-run: every statement is idempotent.
+-- Run in the Supabase dashboard: SQL Editor → New query → paste this file → Run.
+-- Safe to re-run: every statement is idempotent. Also run it again after updating the app.
+-- Needs Authentication → Sign In / Providers → "Allow anonymous sign-ins" turned on: the app has
+-- no sign-in screen, each device joins as an anonymous user.
 
 create extension if not exists pgcrypto;
 
@@ -19,6 +21,8 @@ create table if not exists public.household_members (
   joined_at timestamptz not null default now(),
   primary key (household_id, user_id)
 );
+-- The name each person picks (e.g. "Chồng", "Vợ"), shown on the transactions they add.
+alter table public.household_members add column if not exists name text not null default '';
 create index if not exists household_members_user on public.household_members (user_id);
 
 -- One-time invite codes, valid for 7 days. Only reachable through the functions below.
@@ -64,14 +68,18 @@ create policy "members read members" on public.household_members for select usin
 drop policy if exists "members read items" on public.sync_items;
 create policy "members read items" on public.sync_items for select using (public.is_member(household_id));
 
-create or replace function public.create_household(p_name text) returns uuid
+-- Earlier versions took different parameters.
+drop function if exists public.create_household(text);
+drop function if exists public.join_household(text);
+
+create or replace function public.create_household(p_member_name text) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare hid uuid;
 begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
-  insert into households (name, created_by) values (coalesce(p_name, ''), auth.uid()) returning id into hid;
-  insert into household_members (household_id, user_id, email)
-    values (hid, auth.uid(), coalesce(auth.jwt() ->> 'email', ''));
+  insert into households (created_by) values (auth.uid()) returning id into hid;
+  insert into household_members (household_id, user_id, name, email)
+    values (hid, auth.uid(), left(coalesce(trim(p_member_name), ''), 40), coalesce(auth.jwt() ->> 'email', ''));
   return hid;
 end $$;
 
@@ -96,7 +104,7 @@ begin
   end loop;
 end $$;
 
-create or replace function public.join_household(p_code text) returns uuid
+create or replace function public.join_household(p_code text, p_member_name text) returns uuid
 language plpgsql security definer set search_path = public as $$
 declare hid uuid;
 begin
@@ -105,9 +113,9 @@ begin
     where code = upper(replace(trim(p_code), '-', '')) and expires_at >= now()
     returning household_id into hid;
   if hid is null then raise exception 'invalid invite'; end if;
-  insert into household_members (household_id, user_id, email)
-    values (hid, auth.uid(), coalesce(auth.jwt() ->> 'email', ''))
-    on conflict do nothing;
+  insert into household_members (household_id, user_id, name, email)
+    values (hid, auth.uid(), left(coalesce(trim(p_member_name), ''), 40), coalesce(auth.jwt() ->> 'email', ''))
+    on conflict (household_id, user_id) do update set name = excluded.name;
   return hid;
 end $$;
 
@@ -141,9 +149,9 @@ begin
     where excluded.updated_at >= sync_items.updated_at;
 end $$;
 
-revoke all on function public.create_household(text), public.create_invite(uuid), public.join_household(text),
+revoke all on function public.create_household(text), public.create_invite(uuid), public.join_household(text, text),
   public.leave_household(uuid), public.push_items(uuid, jsonb) from public, anon;
-grant execute on function public.create_household(text), public.create_invite(uuid), public.join_household(text),
+grant execute on function public.create_household(text), public.create_invite(uuid), public.join_household(text, text),
   public.leave_household(uuid), public.push_items(uuid, jsonb) to authenticated;
 
 -- Live updates: the app listens for changes to sync_items and pulls right away.

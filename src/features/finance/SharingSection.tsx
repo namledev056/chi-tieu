@@ -2,22 +2,18 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { LogOut, RefreshCw, Share2, UserPlus, Users } from "lucide-react";
+import { RefreshCw, Share2, UserPlus, Users } from "lucide-react";
 import {
-  connectExisting,
   createHousehold,
   createInvite,
   hasLocalData,
   joinHousehold,
   leaveHousehold,
   memberName,
-  sendCode,
   sharingConfigured,
   SharingError,
-  signOut,
   syncNow,
   useSharing,
-  verifyCode,
   type JoinMode,
 } from "./sharing";
 import { useI18n, useT, type Dict } from "./i18n";
@@ -28,8 +24,8 @@ const errorText = (t: Dict, err: unknown) => {
   const code = err instanceof SharingError ? err.code : "unknown";
   return code === "invalidInvite"
     ? t.errInvalidInvite
-    : code === "invalidCode"
-      ? t.errInvalidCode
+    : code === "anonDisabled"
+      ? t.errAnonDisabled
       : code === "network"
         ? t.errNetwork
         : t.errUnknown;
@@ -63,9 +59,8 @@ export default function SharingSection() {
   let body: React.ReactNode;
   if (!sharingConfigured) body = <p className={s.note}>{t.sharingNotConfigured}</p>;
   else if (!sharing.ready) return null;
-  else if (!sharing.userId) body = <SignIn />;
-  else if (!sharing.household) body = <NoHousehold />;
-  else body = <Household />;
+  else if (sharing.household) body = <Household />;
+  else body = <Setup />;
 
   return (
     <>
@@ -76,83 +71,6 @@ export default function SharingSection() {
         {body}
       </section>
     </>
-  );
-}
-
-function SignIn() {
-  const t = useT();
-  const { inviteFromLink } = useSharing();
-  const [email, setEmail] = useState("");
-  const [sentTo, setSentTo] = useState("");
-  const [code, setCode] = useState("");
-  const { busy, error, run } = useAction();
-
-  if (!sentTo)
-    return (
-      <form
-        className={s.payeeForm}
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(async () => {
-            await sendCode(email);
-            setSentTo(email.trim());
-          });
-        }}
-      >
-        <p className={s.note}>{inviteFromLink ? t.inviteWaiting : t.sharingIntro}</p>
-        <label className={s.field}>
-          <span>{t.email}</span>
-          <input
-            className={s.input}
-            type="email"
-            autoComplete="email"
-            inputMode="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-        </label>
-        {error && <p className={s.errorText}>{error}</p>}
-        <button type="submit" className={s.btn} disabled={busy || !email.includes("@")}>
-          {busy ? t.sending : t.sendCode}
-        </button>
-      </form>
-    );
-
-  return (
-    <form
-      className={s.payeeForm}
-      onSubmit={(e) => {
-        e.preventDefault();
-        run(() => verifyCode(sentTo, code));
-      }}
-    >
-      <p className={s.note} role="status">
-        {t.codeSent(sentTo)}
-      </p>
-      <label className={s.field}>
-        <span>{t.loginCode}</span>
-        <input
-          className={s.input}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-          maxLength={10}
-          autoFocus
-          required
-        />
-      </label>
-      {error && <p className={s.errorText}>{error}</p>}
-      <div className={s.actions}>
-        <button type="button" className={cx(s.btn, s.btnGhost, s.btnSm)} onClick={() => setSentTo("")}>
-          {t.changeEmail}
-        </button>
-        <button type="submit" className={cx(s.btn, s.btnSm)} disabled={busy || code.length < 6}>
-          {t.signIn}
-        </button>
-      </div>
-    </form>
   );
 }
 
@@ -174,9 +92,11 @@ function JoinModePicker({ mode, setMode }: { mode: JoinMode; setMode: (m: JoinMo
   );
 }
 
-function NoHousehold() {
+/** Not in a household yet: create one, or join from an invite link or code. No sign-in. */
+function Setup() {
   const t = useT();
-  const { email, existingHousehold, inviteFromLink } = useSharing();
+  const { inviteFromLink } = useSharing();
+  const [name, setName] = useState("");
   const [code, setCode] = useState(inviteFromLink ?? "");
   const [mode, setMode] = useState<JoinMode>("merge");
   const [localData, setLocalData] = useState(false);
@@ -186,85 +106,74 @@ function NoHousehold() {
     hasLocalData().then(setLocalData);
   }, []);
 
-  const confirmReplace = () => mode !== "replace" || !localData || window.confirm(t.joinReplaceHint);
+  const hasCode = code.replace(/-/g, "").length >= 8;
+  const join = () => {
+    if (mode === "replace" && localData && !window.confirm(t.joinReplaceHint)) return;
+    run(() => joinHousehold(code, name, localData ? mode : "replace"));
+  };
 
   return (
-    <div className={s.payeeForm}>
-      <p className={s.note}>{t.signedInAs(email ?? "")}</p>
+    <form
+      className={s.payeeForm}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (inviteFromLink) join();
+        else run(() => createHousehold(name));
+      }}
+    >
+      <p className={s.note}>{inviteFromLink ? t.invited : t.sharingIntro}</p>
+      <label className={s.field}>
+        <span>{t.yourName}</span>
+        <input
+          className={s.input}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={t.yourNamePlaceholder}
+          autoComplete="nickname"
+          maxLength={40}
+          required
+        />
+      </label>
 
-      {existingHousehold ? (
+      {inviteFromLink ? (
         <>
-          <p className={s.note}>{t.existingHousehold}</p>
           {localData && <JoinModePicker mode={mode} setMode={setMode} />}
-          <button
-            type="button"
-            className={s.btn}
-            disabled={busy}
-            onClick={() => confirmReplace() && run(() => connectExisting(localData ? mode : "replace"))}
-          >
-            <RefreshCw aria-hidden />
-            {t.connectDevice}
+          <button type="submit" className={s.btn} disabled={busy || !name.trim()}>
+            <UserPlus aria-hidden />
+            {t.join}
           </button>
         </>
       ) : (
         <>
-          {!inviteFromLink && (
+          <button type="submit" className={s.btn} disabled={busy || !name.trim()}>
+            <Users aria-hidden />
+            {t.createHousehold}
+          </button>
+          <label className={cx(s.field, s.mt)}>
+            <span>{t.haveInvite}</span>
+            <input
+              className={s.input}
+              aria-label={t.inviteCode}
+              autoCapitalize="characters"
+              autoComplete="off"
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              placeholder="ABCD-EFGH"
+              maxLength={9}
+            />
+          </label>
+          {hasCode && (
             <>
-              <p className={s.hint}>{t.createHint}</p>
-              <button type="button" className={s.btn} disabled={busy} onClick={() => run(createHousehold)}>
-                <Users aria-hidden />
-                {t.createHousehold}
+              {localData && <JoinModePicker mode={mode} setMode={setMode} />}
+              <button type="button" className={cx(s.btn, s.btnGhost)} disabled={busy || !name.trim()} onClick={join}>
+                {t.join}
               </button>
             </>
           )}
-          <form
-            className={s.payeeForm}
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (confirmReplace()) run(() => joinHousehold(code, localData ? mode : "replace"));
-            }}
-          >
-            <label className={cx(s.field, !inviteFromLink && s.mt)}>
-              <span>{inviteFromLink ? t.inviteCode : t.haveInvite}</span>
-              <input
-                className={s.input}
-                aria-label={t.inviteCode}
-                autoCapitalize="characters"
-                autoComplete="off"
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                placeholder="ABCD-EFGH"
-                maxLength={9}
-              />
-            </label>
-            {localData && <JoinModePicker mode={mode} setMode={setMode} />}
-            <button
-              type="submit"
-              className={cx(s.btn, !inviteFromLink && s.btnGhost)}
-              disabled={busy || code.replace(/-/g, "").length < 8}
-            >
-              {t.join}
-            </button>
-          </form>
         </>
       )}
       {error && <p className={s.errorText}>{error}</p>}
-      <SignOutButton />
-    </div>
-  );
-}
-
-function SignOutButton() {
-  const t = useT();
-  return (
-    <button
-      type="button"
-      className={cx(s.btn, s.btnGhost, s.btnSm, s.mt)}
-      onClick={() => window.confirm(t.confirmSignOut) && signOut()}
-    >
-      <LogOut aria-hidden />
-      {t.signOut}
-    </button>
+    </form>
   );
 }
 
@@ -319,7 +228,7 @@ function Household() {
         {household!.members.map((m) => (
           <li key={m.userId}>
             <b>{memberName(m)}</b>
-            <span className={s.muted}>{m.userId === userId ? `${m.email} · ${t.you}` : m.email}</span>
+            {m.userId === userId && <span className={s.muted}>{t.you}</span>}
           </li>
         ))}
       </ul>
@@ -369,7 +278,7 @@ function Household() {
           {t.leaveHousehold}
         </button>
       </div>
-      <SignOutButton />
+      <p className={cx(s.hint, s.mt)}>{t.deviceNote}</p>
     </div>
   );
 }

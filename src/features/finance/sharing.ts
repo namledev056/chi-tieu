@@ -5,7 +5,9 @@ import { attachedHousehold, onLocalChange, setAttachedHousehold, tableOf, track,
 import { setCurrentUser } from "./repo";
 
 /**
- * Household sharing over Supabase: two or more people sign in and see the same data.
+ * Household sharing over Supabase: one person creates a household and sends an invite link, the
+ * other opens it and joins. There is no sign-in screen: each device gets an anonymous Supabase
+ * user the first time it creates or joins a household (Auth → "Allow anonymous sign-ins").
  *
  * The app stays local-first. Dexie is still the source the UI reads; this module pushes local
  * changes (db.outbox) to the `sync_items` table and pulls everyone else's changes back. When both
@@ -19,21 +21,18 @@ export const sharingConfigured = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
 export interface Member {
   userId: string;
-  email: string;
+  name: string;
 }
 
 export interface SharingState {
-  /** The auth session has been read (until then the UI shows nothing). */
+  /** The saved session has been read (until then the UI shows nothing). */
   ready: boolean;
   userId: string | null;
-  email: string | null;
   /** The household this device syncs with. */
   household: { id: string; members: Member[] } | null;
-  /** Signed in, already a member of a household, but this device isn't syncing with it yet. */
-  existingHousehold: string | null;
   status: "idle" | "syncing" | "offline" | "error";
   lastSync: number | null;
-  /** Invite code from a ?join= link, waiting for the user to sign in and accept. */
+  /** Invite code from a ?join= link, waiting for the user to accept. */
   inviteFromLink: string | null;
 }
 
@@ -45,9 +44,7 @@ export type JoinMode = "merge" | "replace";
 let state: SharingState = {
   ready: !sharingConfigured,
   userId: null,
-  email: null,
   household: null,
-  existingHousehold: null,
   status: "idle",
   lastSync: null,
   inviteFromLink: null,
@@ -63,8 +60,7 @@ const subscribe = (l: () => void) => {
 };
 export const useSharing = () => useSyncExternalStore(subscribe, () => state, () => state);
 
-/** Short display name: the part of the email before @. */
-export const memberName = (m: Member | undefined) => (m?.email ?? "").split("@")[0];
+export const memberName = (m: Member | undefined) => m?.name ?? "";
 
 /* ---------- Supabase client ---------- */
 
@@ -84,7 +80,7 @@ async function supabase() {
 
 /** Errors the UI explains; anything else is shown as a generic failure. */
 export class SharingError extends Error {
-  constructor(public code: "invalidInvite" | "invalidCode" | "network" | "unknown", message?: string) {
+  constructor(public code: "invalidInvite" | "anonDisabled" | "network" | "unknown", message?: string) {
     super(message ?? code);
   }
 }
@@ -92,7 +88,7 @@ export class SharingError extends Error {
 function fail(error: { message?: string } | null | undefined): never {
   const msg = error?.message ?? "";
   if (/invalid invite/i.test(msg)) throw new SharingError("invalidInvite", msg);
-  if (/token|otp|expired/i.test(msg)) throw new SharingError("invalidCode", msg);
+  if (/anonymous sign-ins are disabled/i.test(msg)) throw new SharingError("anonDisabled", msg);
   if (/fetch|network/i.test(msg) || (typeof navigator !== "undefined" && !navigator.onLine))
     throw new SharingError("network", msg);
   throw new SharingError("unknown", msg);
@@ -130,13 +126,14 @@ async function onSession(s: Session | null, initial: boolean) {
   session = s;
   const user = s?.user ?? null;
   setCurrentUser(user?.id);
-  set({ userId: user?.id ?? null, email: user?.email ?? null });
+  set({ userId: user?.id ?? null });
   if (!user) {
     stopLoop();
-    set({ ready: true, household: null, existingHousehold: null });
+    set({ ready: true, household: null });
     return;
   }
-  if (user.id === prevUser && !initial) {
+  // Token refresh, or the anonymous sign-in that createHousehold/joinHousehold is handling itself.
+  if ((user.id === prevUser && !initial) || joining) {
     set({ ready: true }); // token refresh
     return;
   }
@@ -145,9 +142,8 @@ async function onSession(s: Session | null, initial: boolean) {
     const attached = attachedHousehold();
     if (attached && households.includes(attached)) {
       await startLoop(attached);
-    } else {
-      if (attached) await detach(); // removed from the household elsewhere
-      set({ existingHousehold: households[0] ?? null });
+    } else if (attached) {
+      await detach(); // removed from the household elsewhere
     }
   } catch {
     // Offline at start: keep syncing with the attached household once the network is back.
@@ -165,48 +161,50 @@ async function myHouseholds(): Promise<string[]> {
   return data.map((r) => r.household_id as string);
 }
 
-/* ---------- Account ---------- */
+/* ---------- Identity ---------- */
 
-export async function sendCode(email: string) {
+/** A create or join is in progress; it attaches the household itself. */
+let joining = false;
+
+/** This device's anonymous user, created on first use. */
+async function ensureUser() {
   const sb = await supabase();
-  const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } });
+  if (session) return;
+  const { data, error } = await sb.auth.signInAnonymously();
   if (error) fail(error);
-}
-
-export async function verifyCode(email: string, code: string) {
-  const sb = await supabase();
-  const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
-  if (error) fail(error);
-}
-
-/** Sign out and stop syncing. Data already on this device stays. */
-export async function signOut() {
-  await detach();
-  const sb = await supabase();
-  await sb.auth.signOut();
+  session = data.session;
+  setCurrentUser(session?.user.id);
+  set({ userId: session?.user.id ?? null });
 }
 
 /* ---------- Household ---------- */
 
-/** Start a household with this device's data. */
-export async function createHousehold() {
-  const sb = await supabase();
-  const { data, error } = await sb.rpc("create_household", { p_name: "" });
-  if (error) fail(error);
-  await attach(data as string, "upload");
+/** Start a household with this device's data. `name` is how the others see this person. */
+export async function createHousehold(name: string) {
+  joining = true;
+  try {
+    await ensureUser();
+    const sb = await supabase();
+    const { data, error } = await sb.rpc("create_household", { p_member_name: name.trim() });
+    if (error) fail(error);
+    await attach(data as string, "upload");
+  } finally {
+    joining = false;
+  }
 }
 
-export async function joinHousehold(code: string, mode: JoinMode) {
-  const sb = await supabase();
-  const { data, error } = await sb.rpc("join_household", { p_code: code });
-  if (error) fail(error);
-  set({ inviteFromLink: null });
-  await attach(data as string, mode);
-}
-
-/** Sync this device with a household the user already belongs to (e.g. on a new phone). */
-export async function connectExisting(mode: JoinMode) {
-  if (state.existingHousehold) await attach(state.existingHousehold, mode);
+export async function joinHousehold(code: string, name: string, mode: JoinMode) {
+  joining = true;
+  try {
+    await ensureUser();
+    const sb = await supabase();
+    const { data, error } = await sb.rpc("join_household", { p_code: code, p_member_name: name.trim() });
+    if (error) fail(error);
+    set({ inviteFromLink: null });
+    await attach(data as string, mode);
+  } finally {
+    joining = false;
+  }
 }
 
 export async function createInvite(): Promise<string> {
@@ -243,7 +241,6 @@ async function attach(hid: string, mode: "upload" | JoinMode) {
   setAttachedHousehold(hid);
   if (mode === "upload") await trackAll();
   if (mode === "merge") await mergeInto(hid);
-  set({ existingHousehold: null });
   await startLoop(hid);
 }
 
@@ -471,10 +468,10 @@ async function mergeInto(hid: string) {
 
 async function loadMembers(hid: string) {
   const sb = await supabase();
-  const { data, error } = await sb.from("household_members").select("user_id,email,joined_at").eq("household_id", hid);
+  const { data, error } = await sb.from("household_members").select("user_id,name,joined_at").eq("household_id", hid);
   if (error) fail(error);
   const members = data
     .sort((a, b) => String(a.joined_at).localeCompare(String(b.joined_at)))
-    .map((m) => ({ userId: m.user_id as string, email: m.email as string }));
+    .map((m) => ({ userId: m.user_id as string, name: m.name as string }));
   if (attachedHousehold() === hid) set({ household: { id: hid, members } });
 }
