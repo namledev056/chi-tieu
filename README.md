@@ -51,7 +51,7 @@ Sharing needs a Supabase project, and the free tier is enough. The app stays loc
 1. Create a project at [supabase.com](https://supabase.com).
 2. In **SQL Editor**, run [`supabase/schema.sql`](supabase/schema.sql). It creates the tables, row-level security and functions. It is safe to run again, and you should run it again after updating the app.
 3. In **Authentication → Sign In / Providers**, turn on **Allow anonymous sign-ins**. The app has no sign-in screen: each device joins as an anonymous user.
-4. Copy `.env.example` to `.env.local` and fill in **Project URL** and the **anon public** key from **Project Settings → API**. Then rebuild (`npm run build && npm start`).
+4. Copy `.env.example` to `.env.local` and fill in the **Project URL** and the **publishable** key (`sb_publishable_…`) from **Project Settings → API Keys**. An older project's **anon** key also works, as `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Then rebuild (`npm run build && npm start`).
 5. On your phone: **Settings → Share with family →** enter your name → **Create household → Invite your partner**. Send the link, or let them scan the QR code. They open it, enter their name, choose whether to add the data already on their phone or discard it, and tap **Join**.
 
 A device is recognized by its browser data. If someone clears it or switches phones, send them a new invite link. The household's data stays on the other phone and in Supabase.

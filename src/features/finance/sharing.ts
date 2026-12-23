@@ -16,7 +16,9 @@ import { setCurrentUser } from "./repo";
  */
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+// New projects get a publishable key (sb_publishable_…); older ones an anon key. Either works.
+const SUPABASE_KEY =
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 export const sharingConfigured = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
 export interface Member {

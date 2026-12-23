@@ -28,7 +28,7 @@ Cần một project Supabase, gói miễn phí là đủ. App vẫn local-first:
 1. Tạo project tại [supabase.com](https://supabase.com).
 2. Vào **SQL Editor**, chạy file [`supabase/schema.sql`](supabase/schema.sql). File này tạo bảng, phân quyền RLS và các hàm. Chạy lại nhiều lần cũng không sao, và nên chạy lại mỗi khi cập nhật app.
 3. Vào **Authentication → Sign In / Providers**, bật **Allow anonymous sign-ins**. App không có màn đăng nhập: mỗi máy tham gia nhóm bằng một tài khoản ẩn danh.
-4. Chép `.env.example` thành `.env.local`, điền **Project URL** và khoá **anon public** lấy ở **Project Settings → API**. Sau đó build lại (`npm run build && npm start`).
+4. Chép `.env.example` thành `.env.local`, điền **Project URL** và khoá **publishable** (`sb_publishable_…`) lấy ở **Project Settings → API Keys**. Project cũ dùng khoá **anon** thì điền vào `NEXT_PUBLIC_SUPABASE_ANON_KEY` cũng được. Sau đó build lại (`npm run build && npm start`).
 5. Trên điện thoại: **Cài đặt → Dùng chung với gia đình →** nhập tên **→ Tạo nhóm gia đình → Mời vợ/chồng**. Gửi link mời, hoặc cho người kia quét mã QR. Người kia mở link, nhập tên, chọn gộp dữ liệu đang có trên máy họ hay bỏ đi, rồi bấm **Tham gia**.
 
 Mỗi máy được nhận ra qua dữ liệu trình duyệt. Nếu ai đó xoá dữ liệu trình duyệt hoặc đổi máy thì gửi lại link mời mới cho họ. Dữ liệu của nhóm vẫn còn trên máy người kia và trên Supabase.
