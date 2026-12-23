@@ -38,6 +38,10 @@ export const monthTransactions = (month: string) =>
     .between(`${month}-01`, `${month}-31`, true, true)
     .toArray();
 
+/** Transactions from the first day of `fromMonth` to the last of `toMonth`. */
+export const rangeTransactions = (fromMonth: string, toMonth: string) =>
+  db.txs.where("date").between(`${fromMonth}-01`, `${toMonth}-31`, true, true).toArray();
+
 /* ---------- Categories ---------- */
 
 export async function listCategories() {

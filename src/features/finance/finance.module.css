@@ -98,6 +98,7 @@
 
 .topActions {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 
@@ -1472,4 +1473,136 @@ select.input {
   margin: -6px 4px 8px;
   font-size: 14px;
   color: var(--muted);
+}
+
+/* ---------- Report charts ---------- */
+
+.chart {
+  position: relative;
+  width: 100%;
+  touch-action: manipulation;
+}
+
+.chart svg {
+  display: block;
+  overflow: visible;
+}
+
+.chartKey {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart + .hint {
+  margin-top: 8px;
+}
+
+.chartGrid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chartAxis {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chartValue {
+  fill: var(--fg);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.chartFill {
+  fill: var(--primary);
+}
+
+.chartContext {
+  fill: color-mix(in srgb, var(--muted) 38%, transparent);
+}
+
+.chartActive {
+  opacity: 0.8;
+}
+
+.chartRef {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+
+.chartBar {
+  cursor: pointer;
+  outline: none;
+}
+
+.chartBar:focus-visible path {
+  stroke: var(--fg);
+  stroke-width: 2;
+}
+
+.chartTip {
+  position: absolute;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.15), 0 0 0 1px var(--line);
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.chartTip b {
+  font-size: 14px;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.dataTable {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.dataTable summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.dataTable table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.dataTable th,
+.dataTable td {
+  padding: 6px 0;
+  text-align: left;
+  border-top: 1px solid var(--line);
+}
+
+.dataTable th {
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.dataTable td:last-child,
+.dataTable th:last-child {
+  text-align: right;
 }

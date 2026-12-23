@@ -247,6 +247,33 @@ const vi = {
     tag: "Nhãn",
   } as Record<string, string>,
 
+  // Monthly report
+  report: "Báo cáo",
+  openReport: "Xem báo cáo tháng",
+  back: "Quay lại",
+  reportSpent: (m: number) => `Đã chi tháng ${m}`,
+  vsPrev: (dir: "up" | "down" | "same", pct: number, prevM: number) =>
+    dir === "same" ? `Bằng tháng ${prevM}` : `${dir === "up" ? "Tăng" : "Giảm"} ${pct}% so với tháng ${prevM}`,
+  prevNone: (m: number) => `Tháng ${m} chưa có khoản chi để so sánh`,
+  trendTitle: "Chi tiêu 6 tháng",
+  trendHint: "Chạm vào một cột để xem tháng đó.",
+  dailyTitle: "Chi theo ngày",
+  avgShort: (v: string) => `TB ${v}`,
+  avgPerDay: "Trung bình mỗi ngày",
+  topDay: "Ngày chi nhiều nhất",
+  noSpend: "Chưa có khoản chi",
+  catUp: (v: string) => `Tăng ${v}`,
+  catDown: (v: string) => `Giảm ${v}`,
+  catNew: "Mới tháng này",
+  showTable: "Xem bảng số liệu",
+  colMonth: "Tháng",
+  colDay: "Ngày",
+  colSpent: "Đã chi",
+  monthTick: (m: number) => `T${m}`,
+  monthAria: (m: number, y: number, v: string) => `Tháng ${m}/${y}: đã chi ${v}`,
+  dayAria: (d: number, m: number, v: string) => `Ngày ${d}/${m}: đã chi ${v}`,
+  reportEmpty: "Chưa có khoản chi nào trong 6 tháng gần đây.",
+
   // Household sharing
   sharingTitle: "Dùng chung với gia đình",
   sharingNotConfigured: "Muốn dùng chung một sổ chi tiêu với vợ/chồng thì cần kết nối app với Supabase trước. Xem mục \"Dùng chung\" trong README.",
@@ -520,6 +547,35 @@ const en: Dict = {
     "piggy-bank": "Savings",
     tag: "Tag",
   },
+
+  // Monthly report
+  report: "Report",
+  openReport: "Open monthly report",
+  back: "Back",
+  reportSpent: (m) => `Spent in ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]}`,
+  vsPrev: (dir, pct, prevM) => {
+    const name = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][prevM - 1];
+    return dir === "same" ? `Same as ${name}` : `${dir === "up" ? "Up" : "Down"} ${pct}% vs ${name}`;
+  },
+  prevNone: (m) => `No spending in ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} to compare`,
+  trendTitle: "Spending, last 6 months",
+  trendHint: "Tap a column to open that month.",
+  dailyTitle: "Spending by day",
+  avgShort: (v) => `Avg ${v}`,
+  avgPerDay: "Daily average",
+  topDay: "Biggest day",
+  noSpend: "No spending yet",
+  catUp: (v) => `Up ${v}`,
+  catDown: (v) => `Down ${v}`,
+  catNew: "New this month",
+  showTable: "Show data table",
+  colMonth: "Month",
+  colDay: "Day",
+  colSpent: "Spent",
+  monthTick: (m) => ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1],
+  monthAria: (m, y, v) => `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${y}: spent ${v}`,
+  dayAria: (d, m, v) => `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${d}: spent ${v}`,
+  reportEmpty: "No spending in the last 6 months.",
 
   // Household sharing
   sharingTitle: "Share with family",

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { LayoutDashboard, List, Plus, Search, Settings as SettingsIcon, Target } from "lucide-react";
+import { ArrowLeft, BarChart3, LayoutDashboard, List, Plus, Search, Settings as SettingsIcon, Target } from "lucide-react";
 import { db, type Transaction } from "./db";
 import { currentMonth, shiftMonth, today } from "./dates";
 import { listCategories, monthBudgets, monthTransactions } from "./repo";
@@ -11,13 +11,14 @@ import Overview from "./Overview";
 import Transactions, { type TxFilter } from "./Transactions";
 import Budgets from "./Budgets";
 import Settings from "./Settings";
+import Report from "./ReportView";
 import TxSheet from "./TxSheet";
 import { ReceiveButton } from "./Receive";
 import { cx, Loading, LoadError, MonthButton, MonthSheet } from "./ui";
 import { useT } from "./i18n";
 import s from "./finance.module.css";
 
-type Tab = "overview" | "transactions" | "budgets" | "settings";
+type Tab = "overview" | "transactions" | "budgets" | "settings" | "report";
 
 export default function FinanceApp() {
   const t = useT();
@@ -55,7 +56,22 @@ export default function FinanceApp() {
 
   const header =
     tab === "overview" ? (
-      monthBtn(false)
+      <>
+        {monthBtn(false)}
+        <button type="button" className={s.iconBtn} aria-label={t.openReport} onClick={() => setTab("report")}>
+          <BarChart3 />
+        </button>
+      </>
+    ) : tab === "report" ? (
+      <>
+        <div className={s.topActions}>
+          <button type="button" className={s.iconBtn} aria-label={t.back} onClick={() => setTab("overview")}>
+            <ArrowLeft />
+          </button>
+          <h1 className={s.h1}>{t.report}</h1>
+        </div>
+        {monthBtn(true)}
+      </>
     ) : tab === "transactions" ? (
       <>
         <h1 className={s.h1}>{t.transactions}</h1>
@@ -120,6 +136,7 @@ export default function FinanceApp() {
     content = (
       <Budgets month={month} categories={categories} txs={txs} budgets={budgets} prevBudgetCount={prevBudgetCount} />
     );
+  else if (tab === "report") content = <Report month={month} setMonth={setMonth} catMap={catMap} />;
   else content = <Settings categories={categories} />;
 
   const navItem = (id: Tab, Icon: typeof List, label: string) => (
