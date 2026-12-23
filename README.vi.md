@@ -10,6 +10,7 @@ App quản lý chi tiêu cá nhân, chạy hoàn toàn trên trình duyệt. D�
 - **Quét bill hoặc ảnh chuyển khoản**: chọn ảnh có sẵn hoặc chụp mới, app tự điền số tiền, ngày, ghi chú, thu hay chi và đoán danh mục để bạn kiểm tra rồi lưu. Chữ được đọc ngay trên máy (Tesseract, mô hình tiếng Việt), ảnh không bị gửi đi đâu.
 - **Tổng quan**: tổng thu, tổng chi, số dư và phân bổ theo danh mục.
 - **Báo cáo tháng**: tổng chi so với tháng trước, biểu đồ 6 tháng (chạm vào cột để xem tháng đó), chi theo ngày và mức tăng giảm của từng danh mục. Biểu đồ nào cũng có bảng số liệu đi kèm.
+- **Nợ**: gom thẻ tín dụng và khoản vay một chỗ: tổng dư nợ, tháng này cần trả bao nhiêu (bấm Trả là ghi luôn một khoản chi "Trả nợ"), biểu đồ dư nợ dự kiến và khi nào hết từng khoản. Thêm tay hoặc nhập file kế hoạch (xem bên dưới).
 - **Ngân sách**: đặt hạn mức theo danh mục, cộng thêm vào hạn mức đang có.
 - **Chia tiền**: chia hoá đơn cho nhiều người và tạo mã **VietQR** để chuyển khoản; quét mã QR ngân hàng để lấy thông tin người nhận.
 - **Dùng chung với gia đình** (không bắt buộc): tạo nhóm, gửi link mời cho vợ/chồng là cả hai cùng thấy giao dịch, danh mục và ngân sách. Không cần email hay mật khẩu. Mỗi giao dịch có ghi ai đã nhập.
@@ -57,6 +58,29 @@ npm run build && npm start
 Mở `http://<tên-máy-hoặc-IP>:3100` trên điện thoại (ví dụ `http://my-laptop.local:3100`), rồi chọn "Thêm vào màn hình chính".
 
 > Service worker và tính năng camera (quét QR) cần HTTPS hoặc `localhost`. Khi truy cập qua IP trong mạng LAN, một số trình duyệt sẽ chặn camera.
+
+## File kế hoạch trả nợ
+
+Nợ → Nhập kế hoạch đọc một file JSON. Nhập lại sẽ cập nhật khoản nợ cùng tên và thay kế hoạch của nó.
+
+```json
+{
+  "type": "chi-tieu/debts",
+  "version": 1,
+  "debts": [
+    {
+      "name": "Thẻ A", "kind": "card", "balance": 10000000, "balanceDate": "2026-12-31",
+      "monthly": 0, "rate": 2.5, "note": "",
+      "plan": [
+        { "month": "2027-01", "amount": 6000000, "interest": 200000 },
+        { "month": "2027-02", "amount": 0, "payoff": true }
+      ]
+    }
+  ]
+}
+```
+
+`kind` là `card` (thẻ) hoặc `loan` (khoản vay); số tiền tính bằng đồng. `monthly` dùng cho tháng không có trong `plan`; `rate` (%/tháng) dùng khi tháng đó không có `interest`; `payoff` nghĩa là trả hết phần còn lại trong tháng đó.
 
 ## Kiểm thử
 

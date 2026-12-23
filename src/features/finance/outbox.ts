@@ -1,5 +1,5 @@
 import type { Table } from "dexie";
-import { db, type Budget, type Category, type SyncKind, type Transaction } from "./db";
+import { db, type Budget, type Category, type Debt, type DebtPlan, type SyncKind, type Transaction } from "./db";
 
 /**
  * Local change tracking for household sharing.
@@ -27,10 +27,13 @@ export function onLocalChange(fn: (() => void) | null) {
   onChange = fn;
 }
 
-export type SyncRow = Transaction | Category | Budget;
+export type SyncRow = Transaction | Category | Budget | Debt | DebtPlan;
 
 export const tableOf = (kind: SyncKind) =>
-  (kind === "tx" ? db.txs : kind === "cat" ? db.cats : db.budgetItems) as unknown as Table<SyncRow, string>;
+  ({ tx: db.txs, cat: db.cats, budget: db.budgetItems, debt: db.debts, debtPlan: db.debtPlans })[kind] as unknown as Table<
+    SyncRow,
+    string
+  >;
 
 /** Record that rows changed (or were deleted). No-op when not sharing. */
 export async function track(kind: SyncKind, ids: string | string[]) {
@@ -47,7 +50,7 @@ export async function track(kind: SyncKind, ids: string | string[]) {
 export async function trackAll(except?: Set<string>) {
   const at = Date.now();
   const items = [];
-  for (const kind of ["cat", "tx", "budget"] as const) {
+  for (const kind of ["cat", "tx", "budget", "debt", "debtPlan"] as const) {
     for (const id of (await tableOf(kind).toCollection().primaryKeys()) as string[]) {
       const key = `${kind}:${id}`;
       if (!except?.has(key)) items.push({ key, kind, id, at });

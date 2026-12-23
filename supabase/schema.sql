@@ -33,13 +33,13 @@ create table if not exists public.household_invites (
   expires_at timestamptz not null default now() + interval '7 days'
 );
 
--- Every synced row (transaction, category or budget) as JSON. `rev` grows on every write so a
+-- Every synced row (transaction, category, budget, debt or debt plan month) as JSON. `rev` grows on every write so a
 -- device can ask for "everything after the last rev I saw". `updated_at` is the client's clock
 -- and decides which edit wins when two people change the same row.
 create sequence if not exists public.sync_rev;
 create table if not exists public.sync_items (
   household_id uuid not null references public.households on delete cascade,
-  kind text not null check (kind in ('tx', 'cat', 'budget')),
+  kind text not null,
   id text not null,
   data jsonb,
   deleted boolean not null default false,
@@ -49,6 +49,10 @@ create table if not exists public.sync_items (
   primary key (household_id, kind, id)
 );
 create index if not exists sync_items_rev on public.sync_items (household_id, rev);
+-- Kinds of rows. Replaced on every run so a database created by an older version accepts new kinds.
+alter table public.sync_items drop constraint if exists sync_items_kind_check;
+alter table public.sync_items add constraint sync_items_kind_check
+  check (kind in ('tx', 'cat', 'budget', 'debt', 'debtPlan'));
 
 create or replace function public.is_member(hid uuid) returns boolean
 language sql stable security definer set search_path = public as $$

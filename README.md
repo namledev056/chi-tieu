@@ -10,6 +10,7 @@ A personal expense tracker that runs entirely in your browser. Your data stays o
 - **Scan a receipt or transfer screenshot**: pick or take a photo and the amount, date, note, income/expense and a likely category are filled in for you to check. Text is read on the device (Tesseract, Vietnamese model); the photo is never uploaded.
 - **Overview**: total income, total spending, net balance and a per-category breakdown.
 - **Monthly report**: spending for the month against the month before, a 6-month trend chart (tap a column to open that month), spending by day, and each category's change from last month. Every chart has a table view.
+- **Debts**: credit cards and loans in one place: total owed, what's due this month with a one-tap Pay (saved as a "Debt payments" expense), a projected balance chart and when each debt is paid off. Add debts by hand or import a plan file (see below).
 - **Budgets**: set monthly limits per category, or add to an existing limit.
 - **Split bill**: split an expense between several people and generate a **VietQR** code for each share; scan a bank QR image to fill in the receiving account.
 - **Share with family** (optional): create a household, send your partner the invite link, and you both see the same transactions, categories and budgets. No email or password. Each transaction shows who added it.
@@ -57,6 +58,29 @@ Sharing needs a Supabase project, and the free tier is enough. The app stays loc
 5. On your phone: **Settings → Share with family →** enter your name → **Create household → Invite your partner**. Send the link, or let them scan the QR code. They open it, enter their name, choose whether to add the data already on their phone or discard it, and tap **Join**.
 
 A device is recognized by its browser data. If someone clears it or switches phones, send them a new invite link. The household's data stays on the other phone and in Supabase.
+
+## Debt plan file
+
+Debts → Import plan reads a JSON file. Importing again updates debts with the same name and replaces their plan.
+
+```json
+{
+  "type": "chi-tieu/debts",
+  "version": 1,
+  "debts": [
+    {
+      "name": "Card A", "kind": "card", "balance": 10000000, "balanceDate": "2026-12-31",
+      "monthly": 0, "rate": 2.5, "note": "",
+      "plan": [
+        { "month": "2027-01", "amount": 6000000, "interest": 200000 },
+        { "month": "2027-02", "amount": 0, "payoff": true }
+      ]
+    }
+  ]
+}
+```
+
+`kind` is `card` or `loan`; amounts are whole VND. `monthly` is used for months not in `plan`; `rate` (%/month) when a plan month has no `interest`; `payoff` pays whatever is left that month.
 
 ## Testing
 

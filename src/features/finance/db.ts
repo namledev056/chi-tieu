@@ -27,6 +27,8 @@ export interface Transaction {
   createdAt: number;
   /** Supabase user id of whoever added it, when the data is shared with a household. */
   by?: string;
+  /** Set when this expense is a payment towards a debt (see Debt). */
+  debtId?: string;
 }
 
 export interface Budget {
@@ -37,6 +39,43 @@ export interface Budget {
   month: string;
   limit: number;
 }
+
+export type DebtKind = "card" | "loan";
+
+/** Something owed: a credit card or a loan. Payments are expense transactions with `debtId`. */
+export interface Debt {
+  id: string;
+  name: string;
+  kind: DebtKind;
+  /** Amount owed on `balanceDate` (integer VND), e.g. from a statement or the credit report. */
+  balance: number;
+  /** YYYY-MM-DD. Payments dated after this day reduce the balance. */
+  balanceDate: string;
+  /** Monthly interest in percent (2.5 = 2.5%/month), used when a plan month has no interest figure. */
+  rate?: number;
+  /** Planned payment for months that have no plan entry. 0 = nothing planned. */
+  monthly: number;
+  note: string;
+  order: number;
+}
+
+/** Planned payment for one debt in one month. Always `${debtId}:${month}` (debtPlanId). */
+export interface DebtPlan {
+  id: string;
+  debtId: string;
+  /** YYYY-MM */
+  month: string;
+  amount: number;
+  /** Expected interest that month, when the plan knows it (keeps projections close to the bank's). */
+  interest?: number;
+  /** Pay off everything still owed this month (amount is ignored). */
+  payoff?: boolean;
+}
+
+export const debtPlanId = (debtId: string, month: string) => `${debtId}:${month}`;
+
+/** Category for debt payments, created on first use; the same id on every device. */
+export const DEBT_CATEGORY_ID = "debt-payment";
 
 /** Default categories; names are replaced by the user's language on first run (see i18n.tsx). */
 export const DEFAULT_CATEGORIES: Omit<Category, "id">[] = [
@@ -55,7 +94,7 @@ export const DEFAULT_CATEGORIES: Omit<Category, "id">[] = [
   { name: "Thu khác", icon: "piggy-bank", color: "#74b816", type: "income", order: 12 },
 ];
 
-export type SyncKind = "tx" | "cat" | "budget";
+export type SyncKind = "tx" | "cat" | "budget" | "debt" | "debtPlan";
 
 /** A local change not yet pushed to the household: the row's current state is read at push time. */
 export interface OutboxItem {
@@ -93,6 +132,8 @@ class FinanceDB extends Dexie {
   budgetItems!: EntityTable<Budget, "id">;
   settings!: EntityTable<Setting, "key">;
   outbox!: EntityTable<OutboxItem, "key">;
+  debts!: EntityTable<Debt, "id">;
+  debtPlans!: EntityTable<DebtPlan, "id">;
 
   constructor() {
     super("chi-tieu");
@@ -141,6 +182,19 @@ class FinanceDB extends Dexie {
         );
       });
     this.version(5).stores({ transactions: null, categories: null, budgets: null });
+    // v6: debts and their monthly payment plans; payments are transactions with a debtId.
+    // An older app version in the same household files unknown synced kinds into budgetItems; move
+    // such rows to their tables here, since the sync cursor has already passed them.
+    this.version(6)
+      .stores({ debts: "id", debtPlans: "id, debtId, month", txs: "id, date, categoryId, type, debtId" })
+      .upgrade(async (tx) => {
+        for (const row of await tx.table("budgetItems").toArray()) {
+          const target = "debtId" in row ? "debtPlans" : "balance" in row ? "debts" : null;
+          if (!target) continue;
+          await tx.table(target).put(row);
+          await tx.table("budgetItems").delete(row.id);
+        }
+      });
     this.on("populate", (tx) => {
       // Seed default categories in the user's language.
       const names = DICTS[detectLang()].defaultCategories;

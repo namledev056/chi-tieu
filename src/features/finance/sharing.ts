@@ -228,18 +228,21 @@ export async function leaveHousehold() {
   await detach();
 }
 
-/** True when this device has transactions or budgets (asked before joining: merge or replace?). */
-export const hasLocalData = async () => (await db.txs.count()) + (await db.budgetItems.count()) > 0;
+/** True when this device has transactions, budgets or debts (asked before joining: merge or replace?). */
+export const hasLocalData = async () =>
+  (await db.txs.count()) + (await db.budgetItems.count()) + (await db.debts.count()) > 0;
 
 async function attach(hid: string, mode: "upload" | JoinMode) {
   stopLoop();
   await db.outbox.clear();
   await setCursor(hid, 0);
   if (mode === "replace") {
-    await db.transaction("rw", db.txs, db.cats, db.budgetItems, async () => {
+    await db.transaction("rw", [db.txs, db.cats, db.budgetItems, db.debts, db.debtPlans], async () => {
       await db.txs.clear();
       await db.cats.clear();
       await db.budgetItems.clear();
+      await db.debts.clear();
+      await db.debtPlans.clear();
     });
   }
   setAttachedHousehold(hid);
@@ -387,7 +390,7 @@ async function pull(hid: string) {
   }
 }
 
-const SYNC_TABLES = () => [db.txs, db.cats, db.budgetItems, db.outbox];
+const SYNC_TABLES = () => [db.txs, db.cats, db.budgetItems, db.debts, db.debtPlans, db.outbox];
 
 /** Write remote rows locally, unless this device has a newer change to the same row. */
 async function applyRemote(items: RemoteItem[]) {

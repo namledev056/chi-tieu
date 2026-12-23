@@ -642,7 +642,7 @@
   height: 64px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
 }
 
 .navItem {
@@ -651,10 +651,14 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
+  min-width: 0;
+  padding: 0 2px;
   border: 0;
   background: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
+  white-space: nowrap;
+  letter-spacing: -0.1px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -1605,4 +1609,66 @@ select.input {
 .dataTable td:last-child,
 .dataTable th:last-child {
   text-align: right;
+}
+
+/* ---------- Debts ---------- */
+
+.dueRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+}
+
+.dueRow + .dueRow {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+
+.dueRow > svg {
+  width: 24px;
+  height: 24px;
+  margin-right: 10px;
+}
+
+.planList {
+  display: grid;
+  margin: 8px 0 4px;
+}
+
+.planRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+}
+
+.planRow + .planRow {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+
+.planRow > span {
+  display: grid;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.planRow small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.debtActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.debtActions .btn {
+  width: 100%;
+  padding-inline: 8px;
 }

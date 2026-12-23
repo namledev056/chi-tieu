@@ -1,4 +1,15 @@
-import { budgetId, db, newId, type Category, type Transaction, type TxType } from "./db";
+import {
+  budgetId,
+  db,
+  DEBT_CATEGORY_ID,
+  debtPlanId,
+  newId,
+  type Category,
+  type Debt,
+  type Transaction,
+  type TxType,
+} from "./db";
+import type { DebtImport } from "./debts";
 import { attachedHousehold, track } from "./outbox";
 import { DEFAULT_ICON } from "./icons";
 import { parseAmount } from "./money";
@@ -112,6 +123,91 @@ export async function copyBudgets(fromMonth: string, toMonth: string) {
   });
   return prev.length;
 }
+
+/* ---------- Debts ---------- */
+
+export const listDebts = async () => (await db.debts.toArray()).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+
+export const listDebtPlans = () => db.debtPlans.toArray();
+
+/** Every transaction recorded as a debt payment. */
+export const debtPayments = () => db.txs.where("debtId").above("").toArray();
+
+export type DebtInput = Omit<Debt, "id" | "order">;
+
+export const saveDebt = (input: DebtInput, id?: string) =>
+  db.transaction("rw", db.debts, db.outbox, async () => {
+    if (id) await db.debts.update(id, input);
+    else {
+      const all = await db.debts.toArray();
+      id = newId();
+      await db.debts.add({ ...input, id, order: all.reduce((max, d) => Math.max(max, d.order), -1) + 1 });
+    }
+    await track("debt", id);
+    return id;
+  });
+
+/** Delete a debt and its plan. Its payments stay as ordinary expenses. */
+export const deleteDebt = (id: string) =>
+  db.transaction("rw", [db.debts, db.debtPlans, db.txs, db.outbox], async () => {
+    const plans = (await db.debtPlans.where("debtId").equals(id).primaryKeys()) as string[];
+    const payments = (await db.txs.where("debtId").equals(id).primaryKeys()) as string[];
+    await db.debtPlans.bulkDelete(plans);
+    await db.txs.where("debtId").equals(id).modify((t) => {
+      delete t.debtId;
+    });
+    await db.debts.delete(id);
+    await track("debtPlan", plans);
+    await track("tx", payments);
+    await track("debt", id);
+  });
+
+/** Change the planned payment of one month; 0 plans nothing that month. */
+export const setDebtPlan = (debtId: string, month: string, amount: number) =>
+  db.transaction("rw", db.debtPlans, db.outbox, async () => {
+    const id = debtPlanId(debtId, month);
+    const old = await db.debtPlans.get(id);
+    await db.debtPlans.put({ ...old, id, debtId, month, amount, payoff: false });
+    await track("debtPlan", id);
+  });
+
+/** Record a payment as an expense in the "Debt payments" category (created if missing). */
+export async function recordDebtPayment(debt: Debt, amount: number, date: string, note: string, categoryName: string) {
+  await db.transaction("rw", [db.cats, db.txs, db.outbox], async () => {
+    if (!(await db.cats.get(DEBT_CATEGORY_ID))) {
+      const all = await db.cats.toArray();
+      const order = all.reduce((max, c) => Math.max(max, c.order), -1) + 1;
+      await db.cats.add({ id: DEBT_CATEGORY_ID, name: categoryName, icon: "hand-coins", color: "#5c7cfa", type: "expense", order });
+      await track("cat", DEBT_CATEGORY_ID);
+    }
+    await saveTransaction({ type: "expense", amount, categoryId: DEBT_CATEGORY_ID, date, note, debtId: debt.id });
+  });
+}
+
+/**
+ * Add debts from a plan file. A debt with the same name (ignoring case) is updated and its plan
+ * replaced, so importing the same file twice changes nothing.
+ */
+export const importDebts = (items: DebtImport[]) =>
+  db.transaction("rw", db.debts, db.debtPlans, db.outbox, async () => {
+    const existing = await db.debts.toArray();
+    const byName = new Map(existing.map((d) => [d.name.trim().toLowerCase(), d]));
+    let order = existing.reduce((max, d) => Math.max(max, d.order), -1);
+    for (const { plan, ...fields } of items) {
+      const old = byName.get(fields.name.toLowerCase());
+      const id = old?.id ?? newId();
+      const { rate, ...rest } = fields;
+      await db.debts.put({ ...rest, ...(rate !== undefined && { rate }), id, order: old?.order ?? ++order });
+      const stale = (await db.debtPlans.where("debtId").equals(id).primaryKeys()) as string[];
+      await db.debtPlans.bulkDelete(stale);
+      const rows = plan.map((p) => ({ ...p, id: debtPlanId(id, p.month), debtId: id }));
+      await db.debtPlans.bulkPut(rows);
+      await track("debt", id);
+      await track("debtPlan", [...new Set([...stale, ...rows.map((r) => r.id)])]);
+      byName.set(fields.name.toLowerCase(), { ...rest, id, order: 0 });
+    }
+    return items.length;
+  });
 
 /* ---------- Receiving account (bill splitting) ---------- */
 

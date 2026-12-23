@@ -190,7 +190,7 @@ const PAD = { top: 24, right: 8, bottom: 24, left: 40 };
  * One series of columns on a zero baseline: 4px rounded tops, ≤24px wide, a dashed average line,
  * the value on emphasized-but-single bars only, a tooltip on hover/focus/tap, optional selection.
  */
-function ColumnChart({
+export function ColumnChart({
   bars,
   avg,
   avgLabel,
