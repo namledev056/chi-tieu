@@ -60,6 +60,16 @@ alter table public.household_members enable row level security;
 alter table public.household_invites enable row level security;
 alter table public.sync_items enable row level security;
 
+-- New Supabase projects don't grant table access to API roles by default. Signed-in users
+-- (anonymous ones included) may read; RLS below limits them to their own household's rows.
+-- No insert/update/delete grants: every write goes through the functions below.
+-- Older projects grant everything by default, so take back what the app never needs.
+revoke all on public.households, public.household_members, public.household_invites, public.sync_items
+  from anon, authenticated;
+grant usage on schema public to authenticated;
+grant select on public.households, public.household_members, public.sync_items to authenticated;
+grant execute on function public.is_member(uuid) to authenticated;
+
 -- Members can read their household; all writes go through the functions below.
 drop policy if exists "members read household" on public.households;
 create policy "members read household" on public.households for select using (public.is_member(id));
