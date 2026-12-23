@@ -78,7 +78,7 @@ test("create a household, join by invite link, and sync both ways", async ({ bro
 
     // A deletes it; it disappears on B.
     await a.getByRole("button", { name: new RegExp(note) }).click();
-    await a.getByRole("dialog").getByRole("button", { name: "Xóa" }).click();
+    await a.getByRole("dialog").getByRole("button", { name: "Xóa", exact: true }).click();
     await expect(async () => {
       await syncNow(a);
       await syncNow(b);
@@ -88,6 +88,7 @@ test("create a household, join by invite link, and sync both ways", async ({ bro
   } finally {
     // Clean up: both leave; the last one out deletes the household and its rows.
     for (const page of [b, a]) {
+      await page.keyboard.press("Escape"); // close a sheet left open by a failed step
       await nav(page, "Cài đặt").click();
       const leave = sharing(page).getByRole("button", { name: "Rời nhóm" });
       if (await leave.isVisible()) {
