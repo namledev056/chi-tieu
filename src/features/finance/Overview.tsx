@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import type { Budget, Category, Transaction } from "./db";
 import { formatVND } from "./money";
 import { budgetTone, byNewest, summarize } from "./summary";
@@ -14,9 +15,10 @@ interface Props {
   onAdd: () => void;
   goTransactions: () => void;
   goBudgets: () => void;
+  goReport: () => void;
 }
 
-export default function Overview({ month, txs, budgets, catMap, onEdit, onAdd, goTransactions, goBudgets }: Props) {
+export default function Overview({ month, txs, budgets, catMap, onEdit, onAdd, goTransactions, goBudgets, goReport }: Props) {
   const t = useT();
   if (txs.length === 0) return <EmptyMonth month={month} onAdd={onAdd} />;
 
@@ -88,6 +90,10 @@ export default function Overview({ month, txs, budgets, catMap, onEdit, onAdd, g
                   );
                 })}
           </div>
+          <button type="button" className={cx(s.link, s.moreLink)} onClick={goReport}>
+            {t.reportLink}
+            <ChevronRight aria-hidden />
+          </button>
         </>
       )}
 

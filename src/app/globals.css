@@ -5,8 +5,10 @@
   --muted: #5f646b;
   --line: #ebe6da;
   --grout: rgba(0, 0, 0, 0.06);
-  --accent: #1b1d1f;
-  --on-accent: #ffffff;
+  --accent: #f2c230;
+  --on-accent: #1b1d1f;
+  /* Accent for text, lines and focus rings: yellow text is unreadable on the cream background */
+  --accent-ink: #7a5c00;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -19,6 +21,7 @@
     --grout: rgba(255, 255, 255, 0.05);
     --accent: #f2c230;
     --on-accent: #1b1d1f;
+    --accent-ink: #f2c230;
   }
 
   html {

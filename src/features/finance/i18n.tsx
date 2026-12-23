@@ -250,6 +250,7 @@ const vi = {
   // Monthly report
   report: "Báo cáo",
   openReport: "Xem báo cáo tháng",
+  reportLink: "Xem báo cáo chi tiết",
   back: "Quay lại",
   reportSpent: (m: number) => `Đã chi tháng ${m}`,
   vsPrev: (dir: "up" | "down" | "same", pct: number, prevM: number) =>
@@ -304,6 +305,7 @@ const vi = {
   debtImport: "Nhập kế hoạch",
   debtImported: (n: number) => `Đã nhập ${n} khoản nợ.`,
   debtImportError: "File không đúng định dạng kế hoạch trả nợ của Chi tiêu.",
+  debtEmptyTitle: "Chưa có khoản nợ nào",
   debtIntro:
     "Theo dõi thẻ tín dụng và khoản vay: còn nợ bao nhiêu, tháng này cần trả bao nhiêu và khi nào hết nợ. Thêm từng khoản, hoặc nhập file kế hoạch.",
   debtName: "Tên khoản nợ",
@@ -600,6 +602,7 @@ const en: Dict = {
   // Monthly report
   report: "Report",
   openReport: "Open monthly report",
+  reportLink: "See full report",
   back: "Back",
   reportSpent: (m) => `Spent in ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]}`,
   vsPrev: (dir, pct, prevM) => {
@@ -656,6 +659,7 @@ const en: Dict = {
   debtImport: "Import plan",
   debtImported: (n) => `Imported ${n} ${n === 1 ? "debt" : "debts"}.`,
   debtImportError: "This file isn't a Chi tiêu debt plan.",
+  debtEmptyTitle: "No debts yet",
   debtIntro:
     "Track credit cards and loans: how much is owed, what's due this month and when you'll be debt-free. Add debts one by one, or import a plan file.",
   debtName: "Name",

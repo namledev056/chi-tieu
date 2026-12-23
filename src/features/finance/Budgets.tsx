@@ -94,7 +94,7 @@ export default function Budgets({
                   <span className={s.rowMain}>
                     <span className={s.rowName}>{c.name}</span>
                   </span>
-                  <span className={s.link}>{t.set}</span>
+                  <span className={s.rowAction}>{t.set}</span>
                 </button>
               ),
             )}

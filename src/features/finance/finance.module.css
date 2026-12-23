@@ -6,8 +6,11 @@
   --expense: #c92a2a;
   --warn: #b35c00;
   --radius: 16px;
-  --primary-soft: color-mix(in srgb, var(--primary) 10%, transparent);
-  --ring: color-mix(in srgb, var(--primary) 18%, transparent);
+  /* --primary fills (buttons, chips, bars); --primary-ink is the accent for text, borders and focus */
+  --primary-ink: var(--accent-ink);
+  --primary-soft: color-mix(in srgb, var(--primary) 16%, transparent);
+  --primary-tint: color-mix(in srgb, var(--primary) 32%, transparent);
+  --ring: color-mix(in srgb, var(--primary-ink) 20%, transparent);
   position: fixed;
   inset: 0;
   overflow-y: auto;
@@ -41,7 +44,7 @@
 
 /* Focus ring only shows for keyboard use (:focus-visible), not on touch. */
 .app :focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--primary-ink);
   outline-offset: 2px;
 }
 
@@ -193,7 +196,7 @@
   padding: 0 4px;
   border: 0;
   background: none;
-  color: var(--primary);
+  color: var(--primary-ink);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -623,7 +626,7 @@
 
 .search:focus-within,
 .input:focus {
-  border-color: var(--primary);
+  border-color: var(--primary-ink);
   box-shadow: 0 0 0 3px var(--ring);
 }
 
@@ -664,13 +667,22 @@
 }
 
 .navItem svg {
+  box-sizing: content-box;
   width: 22px;
   height: 22px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  transition: background-color 120ms ease-out;
 }
 
+/* Pill behind the icon so the current tab reads at a glance, not just by font weight */
 .navItem[aria-current="page"] {
-  color: var(--primary);
+  color: var(--fg);
   font-weight: 600;
+}
+
+.navItem[aria-current="page"] svg {
+  background: var(--primary-tint);
 }
 
 .plus {
@@ -843,7 +855,7 @@
   width: 2px;
   height: 36px;
   align-self: center;
-  background: var(--primary);
+  background: var(--primary-ink);
   animation: blink 1s steps(1) infinite;
 }
 
@@ -869,7 +881,7 @@
 }
 
 .catBtn[aria-checked="true"] {
-  border-color: var(--primary);
+  border-color: var(--primary-ink);
   background: var(--primary-soft);
   font-weight: 600;
 }
@@ -891,9 +903,13 @@
 
 .catName {
   max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .formRow {
@@ -981,10 +997,19 @@
 .keypad .keyPlus {
   grid-row: span 3;
   height: auto;
-  background: var(--grout);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.keypad .keyPlus svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 2.5;
 }
 
 .keypad .keyPlus:disabled {
+  background: var(--grout);
+  color: var(--muted);
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -1079,7 +1104,7 @@
 }
 
 .monthCell[aria-current="true"] {
-  border-color: var(--primary);
+  border-color: var(--primary-ink);
   background: var(--primary-soft);
   font-weight: 700;
 }
@@ -1171,7 +1196,7 @@
 }
 
 .iconPick[aria-checked="true"] {
-  border-color: var(--primary);
+  border-color: var(--primary-ink);
   background: var(--primary-soft);
 }
 
@@ -1430,46 +1455,9 @@ select.input {
   font-variant-numeric: tabular-nums;
 }
 
-/* Floating "Receive" button on the overview, above the bottom nav, aligned to the content column */
-.fab {
-  position: fixed;
-  z-index: 11;
-  right: max(16px, calc((100vw - 560px) / 2 + 16px));
-  bottom: calc(64px + 16px + env(safe-area-inset-bottom));
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 48px;
-  padding: 0 18px 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--fg);
-  font: inherit;
-  font-size: 15px;
-  font-weight: 700;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14);
-  cursor: pointer;
-  animation: fade 0.2s ease-out;
-}
-
-.fab:active {
-  background: var(--grout);
-}
-
-.fab svg {
-  width: 20px;
-  height: 20px;
-}
-
 .receiveAmount {
   font-size: 22px;
   font-variant-numeric: tabular-nums;
-}
-
-/* Room under the last row so the floating button never covers it */
-.withFab {
-  padding-bottom: 64px;
 }
 
 /* Result of reading a receipt photo, under the amount */
@@ -1671,4 +1659,43 @@ select.input {
 .debtActions .btn {
   width: 100%;
   padding-inline: 8px;
+}
+
+/* Action at the end of a row ("Set" a limit): outlined so it reads as a button, not a label */
+.rowAction {
+  flex: none;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--primary-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Debts empty state: actions stacked so labels never wrap, main action first */
+.empty .debtActions {
+  grid-template-columns: 1fr;
+  justify-self: stretch;
+  width: 100%;
+  max-width: 280px;
+  margin: 8px auto 0;
+}
+
+.empty .debtActions .btn {
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+.empty .debtActions .btn:not(.btnGhost) {
+  order: -1;
+}
+
+/* "Open monthly report" under the category list */
+.moreLink {
+  margin-top: 4px;
+}
+
+.moreLink svg {
+  width: 16px;
+  height: 16px;
 }
