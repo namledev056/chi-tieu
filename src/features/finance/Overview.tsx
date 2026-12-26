@@ -3,6 +3,7 @@ import type { Budget, Category, Transaction } from "./db";
 import { formatVND } from "./money";
 import { budgetTone, byNewest, summarize } from "./summary";
 import { BudgetRow, Bubble, cx, EmptyMonth, Hero, TxRow } from "./ui";
+import { SavingsLink } from "./SavingsView";
 import { useT } from "./i18n";
 import s from "./finance.module.css";
 
@@ -16,11 +17,18 @@ interface Props {
   goTransactions: () => void;
   goBudgets: () => void;
   goReport: () => void;
+  goSavings: () => void;
 }
 
-export default function Overview({ month, txs, budgets, catMap, onEdit, onAdd, goTransactions, goBudgets, goReport }: Props) {
+export default function Overview({ month, txs, budgets, catMap, onEdit, onAdd, goTransactions, goBudgets, goReport, goSavings }: Props) {
   const t = useT();
-  if (txs.length === 0) return <EmptyMonth month={month} onAdd={onAdd} />;
+  if (txs.length === 0)
+    return (
+      <>
+        <EmptyMonth month={month} onAdd={onAdd} />
+        <SavingsLink onClick={goSavings} />
+      </>
+    );
 
   const { income, expense, byCat, totalLimit } = summarize(txs, budgets);
   const balance = income - expense;
@@ -58,6 +66,8 @@ export default function Overview({ month, txs, budgets, catMap, onEdit, onAdd, g
           </span>
         </div>
       </section>
+
+      <SavingsLink onClick={goSavings} />
 
       {(budgetRows.length > 0 || spendRows.length > 0) && (
         <>

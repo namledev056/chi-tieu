@@ -32,7 +32,7 @@ export interface SharingState {
   userId: string | null;
   /** The household this device syncs with. */
   household: { id: string; members: Member[] } | null;
-  status: "idle" | "syncing" | "offline" | "error";
+  status: "idle" | "syncing" | "offline" | "error" | "outdated";
   lastSync: number | null;
   /** Invite code from a ?join= link, waiting for the user to accept. */
   inviteFromLink: string | null;
@@ -89,8 +89,9 @@ export class SharingError extends Error {
 
 function fail(error: { message?: string; code?: string } | null | undefined): never {
   const msg = error?.message ?? "";
-  // PGRST202: function not found; 42703: column missing. Both mean supabase/schema.sql is older than the app.
-  if (error?.code === "PGRST202" || error?.code === "42703") throw new SharingError("schemaOutdated", msg);
+  // PGRST202: function not found; 42703: column missing; 23514: row kind not allowed yet.
+  // All mean supabase/schema.sql is older than the app.
+  if (error?.code === "PGRST202" || error?.code === "42703" || error?.code === "23514") throw new SharingError("schemaOutdated", msg);
   if (/invalid invite/i.test(msg)) throw new SharingError("invalidInvite", msg);
   if (/anonymous sign-ins are disabled/i.test(msg)) throw new SharingError("anonDisabled", msg);
   if (/fetch|network/i.test(msg) || (typeof navigator !== "undefined" && !navigator.onLine))
@@ -228,21 +229,23 @@ export async function leaveHousehold() {
   await detach();
 }
 
-/** True when this device has transactions, budgets or debts (asked before joining: merge or replace?). */
+/** True when this device has transactions, budgets, debts or savings (asked before joining: merge or replace?). */
 export const hasLocalData = async () =>
-  (await db.txs.count()) + (await db.budgetItems.count()) + (await db.debts.count()) > 0;
+  (await db.txs.count()) + (await db.budgetItems.count()) + (await db.debts.count()) + (await db.goals.count()) > 0;
 
 async function attach(hid: string, mode: "upload" | JoinMode) {
   stopLoop();
   await db.outbox.clear();
   await setCursor(hid, 0);
   if (mode === "replace") {
-    await db.transaction("rw", [db.txs, db.cats, db.budgetItems, db.debts, db.debtPlans], async () => {
+    await db.transaction("rw", [db.txs, db.cats, db.budgetItems, db.debts, db.debtPlans, db.goals, db.goalEntries], async () => {
       await db.txs.clear();
       await db.cats.clear();
       await db.budgetItems.clear();
       await db.debts.clear();
       await db.debtPlans.clear();
+      await db.goals.clear();
+      await db.goalEntries.clear();
     });
   }
   setAttachedHousehold(hid);
@@ -336,8 +339,9 @@ export async function syncNow() {
     } while (again);
     await loadMembers(hid);
     set({ status: "idle", lastSync: Date.now() });
-  } catch {
-    set({ status: navigator.onLine ? "error" : "offline" });
+  } catch (err) {
+    const outdated = err instanceof SharingError && err.code === "schemaOutdated";
+    set({ status: outdated ? "outdated" : navigator.onLine ? "error" : "offline" });
   } finally {
     running = false;
   }
@@ -390,7 +394,7 @@ async function pull(hid: string) {
   }
 }
 
-const SYNC_TABLES = () => [db.txs, db.cats, db.budgetItems, db.debts, db.debtPlans, db.outbox];
+const SYNC_TABLES = () => [db.txs, db.cats, db.budgetItems, db.debts, db.debtPlans, db.goals, db.goalEntries, db.outbox];
 
 /** Write remote rows locally, unless this device has a newer change to the same row. */
 async function applyRemote(items: RemoteItem[]) {

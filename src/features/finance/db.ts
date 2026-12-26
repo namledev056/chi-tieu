@@ -72,6 +72,29 @@ export interface DebtPlan {
   payoff?: boolean;
 }
 
+/** Something being saved for. The amount saved is `initial` plus its entries. */
+export interface Goal {
+  id: string;
+  name: string;
+  /** Integer VND; 0 = no target, just putting money aside. */
+  target: number;
+  /** Already saved when the goal was created. */
+  initial: number;
+  /** YYYY-MM-DD to reach the target by. */
+  deadline?: string;
+  order: number;
+}
+
+/** Money moved into (positive) or out of (negative) a goal. Not an expense: it is still yours. */
+export interface GoalEntry {
+  id: string;
+  goalId: string;
+  amount: number;
+  /** YYYY-MM-DD */
+  date: string;
+  createdAt: number;
+}
+
 export const debtPlanId = (debtId: string, month: string) => `${debtId}:${month}`;
 
 /** Category for debt payments, created on first use; the same id on every device. */
@@ -94,7 +117,7 @@ export const DEFAULT_CATEGORIES: Omit<Category, "id">[] = [
   { name: "Thu khác", icon: "piggy-bank", color: "#74b816", type: "income", order: 12 },
 ];
 
-export type SyncKind = "tx" | "cat" | "budget" | "debt" | "debtPlan";
+export type SyncKind = "tx" | "cat" | "budget" | "debt" | "debtPlan" | "goal" | "goalEntry";
 
 /** A local change not yet pushed to the household: the row's current state is read at push time. */
 export interface OutboxItem {
@@ -134,6 +157,8 @@ class FinanceDB extends Dexie {
   outbox!: EntityTable<OutboxItem, "key">;
   debts!: EntityTable<Debt, "id">;
   debtPlans!: EntityTable<DebtPlan, "id">;
+  goals!: EntityTable<Goal, "id">;
+  goalEntries!: EntityTable<GoalEntry, "id">;
 
   constructor() {
     super("chi-tieu");
@@ -195,6 +220,8 @@ class FinanceDB extends Dexie {
           await tx.table("budgetItems").delete(row.id);
         }
       });
+    // v7: savings goals and the money moved in and out of them.
+    this.version(7).stores({ goals: "id", goalEntries: "id, goalId" });
     this.on("populate", (tx) => {
       // Seed default categories in the user's language.
       const names = DICTS[detectLang()].defaultCategories;

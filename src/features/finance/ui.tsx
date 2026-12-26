@@ -290,3 +290,29 @@ export function CloseButton({ onClick }: { onClick: () => void }) {
     </button>
   );
 }
+
+function useEscape(onClose: () => void) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+}
+
+/** Bottom sheet with a title and close button. */
+export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  useEscape(onClose);
+  return (
+    <>
+      <div className={s.scrim} onClick={onClose} aria-hidden />
+      <div className={s.sheet} role="dialog" aria-modal="true" aria-label={title}>
+        <div className={s.grab} />
+        <div className={s.sheetTop}>
+          <span className={s.sheetTitle}>{title}</span>
+          <CloseButton onClick={onClose} />
+        </div>
+        {children}
+      </div>
+    </>
+  );
+}

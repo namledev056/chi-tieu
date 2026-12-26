@@ -484,6 +484,7 @@
 .catSub {
   grid-column: 2 / 4;
   display: flex;
+  gap: 8px;
   justify-content: space-between;
   font-size: 13px;
   color: var(--muted);

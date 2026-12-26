@@ -13,13 +13,14 @@ import Budgets from "./Budgets";
 import Settings from "./Settings";
 import Report from "./ReportView";
 import Debts from "./DebtsView";
+import Savings from "./SavingsView";
 import TxSheet from "./TxSheet";
 import { ReceiveButton, ReceiveSheet } from "./Receive";
 import { cx, Loading, LoadError, MonthButton, MonthSheet } from "./ui";
 import { useT } from "./i18n";
 import s from "./finance.module.css";
 
-type Tab = "overview" | "transactions" | "budgets" | "debts" | "settings" | "report";
+type Tab = "overview" | "transactions" | "budgets" | "debts" | "settings" | "report" | "savings";
 
 export default function FinanceApp() {
   const t = useT();
@@ -77,6 +78,13 @@ export default function FinanceApp() {
         </div>
         {monthBtn(true)}
       </>
+    ) : tab === "savings" ? (
+      <div className={s.topActions}>
+        <button type="button" className={s.iconBtn} aria-label={t.back} onClick={() => setTab("overview")}>
+          <ArrowLeft />
+        </button>
+        <h1 className={s.h1}>{t.savings}</h1>
+      </div>
     ) : tab === "transactions" ? (
       <>
         <h1 className={s.h1}>{t.transactions}</h1>
@@ -125,6 +133,7 @@ export default function FinanceApp() {
         goTransactions={() => setTab("transactions")}
         goBudgets={() => setTab("budgets")}
         goReport={() => setTab("report")}
+        goSavings={() => setTab("savings")}
       />
     );
   else if (tab === "transactions")
@@ -148,6 +157,7 @@ export default function FinanceApp() {
       <Budgets month={month} categories={categories} txs={txs} budgets={budgets} prevBudgetCount={prevBudgetCount} />
     );
   else if (tab === "debts") content = <Debts month={month} setMonth={setMonth} />;
+  else if (tab === "savings") content = <Savings />;
   else if (tab === "report") content = <Report month={month} setMonth={setMonth} catMap={catMap} />;
   else content = <Settings categories={categories} />;
 

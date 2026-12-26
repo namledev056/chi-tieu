@@ -11,9 +11,10 @@ App quản lý chi tiêu cá nhân, chạy hoàn toàn trên trình duyệt. D�
 - **Tổng quan**: tổng thu, tổng chi, số dư và phân bổ theo danh mục.
 - **Báo cáo tháng**: tổng chi so với tháng trước, biểu đồ 6 tháng (chạm vào cột để xem tháng đó), chi theo ngày và mức tăng giảm của từng danh mục. Biểu đồ nào cũng có bảng số liệu đi kèm.
 - **Nợ**: gom thẻ tín dụng và khoản vay một chỗ: tổng dư nợ, tháng này cần trả bao nhiêu (bấm Trả là ghi luôn một khoản chi "Trả nợ"), biểu đồ dư nợ dự kiến và khi nào hết từng khoản. Thêm tay hoặc nhập file kế hoạch (xem bên dưới).
+- **Tiết kiệm**: đặt mục tiêu (số tiền và hạn không bắt buộc), ghi mỗi lần gửi vào hay rút ra, xem mỗi tháng cần để dành bao nhiêu. Mở từ Tổng quan; tiền để dành không tính là chi tiêu.
 - **Ngân sách**: đặt hạn mức theo danh mục, cộng thêm vào hạn mức đang có.
 - **Chia tiền**: chia hoá đơn cho nhiều người và tạo mã **VietQR** để chuyển khoản; quét mã QR ngân hàng để lấy thông tin người nhận.
-- **Dùng chung với gia đình** (không bắt buộc): tạo nhóm, gửi link mời cho vợ/chồng là cả hai cùng thấy giao dịch, danh mục và ngân sách. Không cần email hay mật khẩu. Mỗi giao dịch có ghi ai đã nhập.
+- **Dùng chung với gia đình** (không bắt buộc): tạo nhóm, gửi link mời cho vợ/chồng là cả hai cùng thấy giao dịch, danh mục, ngân sách, nợ và tiết kiệm. Không cần email hay mật khẩu. Mỗi giao dịch có ghi ai đã nhập.
 - **Sao lưu**: xuất/nhập CSV.
 - **Song ngữ**: tiếng Việt (mặc định) và tiếng Anh, đổi trong Cài đặt.
 - **PWA**: cài lên màn hình chính, dùng được khi offline.
@@ -22,7 +23,7 @@ App quản lý chi tiêu cá nhân, chạy hoàn toàn trên trình duyệt. D�
 
 Mọi dữ liệu nằm trong IndexedDB của trình duyệt. Khi chưa bật dùng chung, app không gọi API bên ngoài, kể cả khi tạo hay đọc mã VietQR. Xoá dữ liệu trình duyệt là mất dữ liệu, nên hãy xuất CSV định kỳ.
 
-Tính năng dùng chung chỉ hoạt động khi bạn tự cấu hình. Khi tạo hoặc tham gia nhóm gia đình, giao dịch, danh mục và ngân sách được gửi lên project Supabase bạn đã cấu hình, và các thành viên trong nhóm đọc được. Tài khoản nhận tiền và ngôn ngữ vẫn chỉ lưu trên máy.
+Tính năng dùng chung chỉ hoạt động khi bạn tự cấu hình. Khi tạo hoặc tham gia nhóm gia đình, giao dịch, danh mục, ngân sách, nợ và tiết kiệm được gửi lên project Supabase bạn đã cấu hình, và các thành viên trong nhóm đọc được. Tài khoản nhận tiền và ngôn ngữ vẫn chỉ lưu trên máy.
 
 ## Dùng chung với vợ/chồng (Supabase)
 

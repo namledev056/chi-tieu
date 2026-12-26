@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Check, CreditCard, FileUp, HandCoins, Landmark, Plus } from "lucide-react";
 import type { Debt, DebtKind, DebtPlan } from "./db";
@@ -18,7 +18,7 @@ import {
   setDebtPlan,
 } from "./repo";
 import { ColumnChart } from "./ReportView";
-import { CloseButton, cx, Loading } from "./ui";
+import { cx, Loading, Sheet } from "./ui";
 import { useI18n, useT } from "./i18n";
 import s from "./finance.module.css";
 
@@ -268,31 +268,6 @@ function DebtRow({ st, onClick }: { st: DebtStatus; onClick: () => void }) {
         <span>{when}</span>
       </div>
     </button>
-  );
-}
-
-function useEscape(onClose: () => void) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-}
-
-function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  useEscape(onClose);
-  return (
-    <>
-      <div className={s.scrim} onClick={onClose} aria-hidden />
-      <div className={s.sheet} role="dialog" aria-modal="true" aria-label={title}>
-        <div className={s.grab} />
-        <div className={s.sheetTop}>
-          <span className={s.sheetTitle}>{title}</span>
-          <CloseButton onClick={onClose} />
-        </div>
-        {children}
-      </div>
-    </>
   );
 }
 

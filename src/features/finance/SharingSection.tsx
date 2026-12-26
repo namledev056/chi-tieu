@@ -219,6 +219,8 @@ function Household() {
         ? t.syncOffline
         : status === "error"
           ? t.syncError
+          : status === "outdated"
+            ? t.errSchemaOutdated
           : lastSync
             ? t.syncedAt(time)
             : "";
@@ -234,7 +236,7 @@ function Household() {
           </li>
         ))}
       </ul>
-      <p className={status === "error" ? s.errorText : s.hint} role="status" data-testid="sync-status">
+      <p className={status === "error" || status === "outdated" ? s.errorText : s.hint} role="status" data-testid="sync-status">
         {statusText}
       </p>
 

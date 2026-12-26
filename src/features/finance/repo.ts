@@ -6,6 +6,7 @@ import {
   newId,
   type Category,
   type Debt,
+  type Goal,
   type Transaction,
   type TxType,
 } from "./db";
@@ -207,6 +208,47 @@ export const importDebts = (items: DebtImport[]) =>
       byName.set(fields.name.toLowerCase(), { ...rest, id, order: 0 });
     }
     return items.length;
+  });
+
+/* ---------- Savings goals ---------- */
+
+export const listGoals = async () => (await db.goals.toArray()).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+
+export const listGoalEntries = () => db.goalEntries.toArray();
+
+export const saveGoal = (input: Omit<Goal, "id" | "order">, id?: string) =>
+  db.transaction("rw", db.goals, db.outbox, async () => {
+    // An undefined deadline removes the stored one.
+    if (id) await db.goals.update(id, input);
+    else {
+      const all = await db.goals.toArray();
+      id = newId();
+      await db.goals.add({ ...input, id, order: all.reduce((max, g) => Math.max(max, g.order), -1) + 1 });
+    }
+    await track("goal", id);
+  });
+
+export const deleteGoal = (id: string) =>
+  db.transaction("rw", db.goals, db.goalEntries, db.outbox, async () => {
+    const entries = (await db.goalEntries.where("goalId").equals(id).primaryKeys()) as string[];
+    await db.goalEntries.bulkDelete(entries);
+    await db.goals.delete(id);
+    await track("goalEntry", entries);
+    await track("goal", id);
+  });
+
+/** Put money into a goal (positive amount) or take it out (negative). */
+export const addGoalEntry = (goalId: string, amount: number, date: string) =>
+  db.transaction("rw", db.goalEntries, db.outbox, async () => {
+    const id = newId();
+    await db.goalEntries.add({ id, goalId, amount, date, createdAt: Date.now() });
+    await track("goalEntry", id);
+  });
+
+export const deleteGoalEntry = (id: string) =>
+  db.transaction("rw", db.goalEntries, db.outbox, async () => {
+    await db.goalEntries.delete(id);
+    await track("goalEntry", id);
   });
 
 /* ---------- Receiving account (bill splitting) ---------- */

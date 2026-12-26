@@ -11,9 +11,10 @@ A personal expense tracker that runs entirely in your browser. Your data stays o
 - **Overview**: total income, total spending, net balance and a per-category breakdown.
 - **Monthly report**: spending for the month against the month before, a 6-month trend chart (tap a column to open that month), spending by day, and each category's change from last month. Every chart has a table view.
 - **Debts**: credit cards and loans in one place: total owed, what's due this month with a one-tap Pay (saved as a "Debt payments" expense), a projected balance chart and when each debt is paid off. Add debts by hand or import a plan file (see below).
+- **Savings**: goals with an optional target and deadline, deposits and withdrawals, and how much to put aside each month. Opened from the overview; savings are not counted as spending.
 - **Budgets**: set monthly limits per category, or add to an existing limit.
 - **Split bill**: split an expense between several people and generate a **VietQR** code for each share; scan a bank QR image to fill in the receiving account.
-- **Share with family** (optional): create a household, send your partner the invite link, and you both see the same transactions, categories and budgets. No email or password. Each transaction shows who added it.
+- **Share with family** (optional): create a household, send your partner the invite link, and you both see the same transactions, categories, budgets, debts and savings. No email or password. Each transaction shows who added it.
 - **Backup**: CSV export and import.
 - **Bilingual**: Vietnamese and English, switchable in Settings. Vietnamese is the default.
 - **PWA**: install to your home screen and use it offline.
@@ -22,7 +23,7 @@ A personal expense tracker that runs entirely in your browser. Your data stays o
 
 All data lives in your browser's IndexedDB. Without sharing set up, the app makes no external API calls, including when it creates or reads VietQR codes. Clearing your browser data deletes your data, so export a CSV regularly.
 
-Sharing is off unless you configure it. When you create or join a household, your transactions, categories and budgets are sent to the Supabase project you configured, and the other members of the household can read them. Your receiving bank account and language setting stay on the device.
+Sharing is off unless you configure it. When you create or join a household, your transactions, categories, budgets, debts and savings are sent to the Supabase project you configured, and the other members of the household can read them. Your receiving bank account and language setting stay on the device.
 
 ## Tech stack
 
